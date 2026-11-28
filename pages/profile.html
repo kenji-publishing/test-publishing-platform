@@ -4,17 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202611282100">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202611282130">
     <title data-i18n="profile.pageTitle">Profile</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../css/variables.css?v=202611282100" rel="stylesheet"><!-- navbar.css/style-new.cssが使う--color-*変数の定義 -->
-    <link href="../css/style-new.css?v=202611282100" rel="stylesheet">
-    <link href="../css/mobile-fixes.css?v=202611282100" rel="stylesheet">
-    <link href="../css/navbar.css?v=202611282100" rel="stylesheet">
+    <link href="../css/variables.css?v=202611282130" rel="stylesheet"><!-- navbar.css/style-new.cssが使う--color-*変数の定義 -->
+    <link href="../css/style-new.css?v=202611282130" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202611282130" rel="stylesheet">
+    <link href="../css/navbar.css?v=202611282130" rel="stylesheet">
     <style>
         .profile-container { padding: var(--spacing-xl) 0; }
         .profile-column { max-width: 800px; margin: 0 auto; }
@@ -300,34 +300,37 @@
                         <i class="fas fa-at"></i>
                         <span id="emailValue">user@example.com</span>
                     </div>
-                    <div class="email-hint">
-                        <i class="fas fa-info-circle"></i>
-                        <span id="emailHintText">To change your email, go to <a href="account-settings.html" id="emailHintLink">Account Settings</a>.</span>
-                    </div>
+                    <!-- 「メールの変更はアカウント設定へ」の案内は外した（その機能は2026-11に廃止） -->
                 </div>
 
-                <!-- Card 3: Change Password -->
-                <div class="profile-card">
+                <!-- Card 3: Change Password（account-settings.html の「パスワードを変更」ボタンがここへ飛ぶ） -->
+                <div class="profile-card" id="passwordCard">
                     <h5><i class="fas fa-lock"></i> <span id="sectionChangePassword" data-i18n="profile.sectionChangePassword">Change Password</span></h5>
                     <form id="passwordForm" onsubmit="changePassword(event)">
+                        <!-- ブラウザのパスワード保存機能に「どのアカウントの欄か」を伝えるための、見えない欄。
+                             これが無いと、ブラウザは保存済みのパスワードから当てずっぽうで1つ選んで
+                             「現在のパスワード」に入れてしまう（別のアカウントや古いパスワードが入っていた）。
+                             変更後に「保存したパスワードを更新しますか」が正しいアカウントに出るためにも要る -->
+                        <input type="email" id="pwAccountEmail" name="username" autocomplete="username" readonly tabindex="-1" aria-hidden="true"
+                               style="position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0;">
                         <div class="mb-3">
                             <label for="currentPassword" class="form-label" id="labelCurrentPassword" data-i18n="profile.labelCurrentPassword">Current Password</label>
                             <div class="password-input-wrapper">
-                                <input type="password" class="form-control" id="currentPassword" required>
+                                <input type="password" class="form-control" id="currentPassword" name="current-password" autocomplete="current-password" required>
                                 <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('currentPassword')"><i class="fas fa-eye"></i></button>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label for="newPassword" class="form-label" id="labelNewPassword" data-i18n="profile.labelNewPassword">New Password</label>
                             <div class="password-input-wrapper">
-                                <input type="password" class="form-control" id="newPassword" required oninput="validatePasswordRealtime()">
+                                <input type="password" class="form-control" id="newPassword" name="new-password" autocomplete="new-password" required oninput="validatePasswordRealtime()">
                                 <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('newPassword')"><i class="fas fa-eye"></i></button>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label for="confirmPassword" class="form-label" id="labelConfirmPassword" data-i18n="profile.labelConfirmPassword">Confirm Password</label>
                             <div class="password-input-wrapper">
-                                <input type="password" class="form-control" id="confirmPassword" required>
+                                <input type="password" class="form-control" id="confirmPassword" name="confirm-password" autocomplete="new-password" required>
                                 <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('confirmPassword')"><i class="fas fa-eye"></i></button>
                             </div>
                         </div>
@@ -427,8 +430,8 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202611282100"></script>
-    <script src="../js/navbar.js?v=202611282100"></script>
+    <script src="../js/i18n.js?v=202611282130"></script>
+    <script src="../js/navbar.js?v=202611282130"></script>
     <script>
         // Language display names (per UI language)
         const languageNames = {
@@ -512,12 +515,40 @@
             document.getElementById('viewBio').textContent = profileData.bio || '-';
             document.getElementById('viewPreferredLang').textContent = getLanguageName(profileData.preferred_language || 'en');
             document.getElementById('emailValue').textContent = email;
+            var pwAccount = document.getElementById('pwAccountEmail');
+            if (pwAccount) pwAccount.value = email || '';
             // Populate edit form
             document.getElementById('editFirstName').value = profileData.first_name || '';
             document.getElementById('editLastName').value = profileData.last_name || '';
             document.getElementById('editDisplayNameField').value = profileData.display_name || '';
             document.getElementById('editBio').value = profileData.bio || '';
             document.getElementById('editPreferredLang').value = profileData.preferred_language || 'en';
+            scrollToHashCardOnce();
+        }
+
+        // profile.html#passwordCard / #payoutCard で開いたとき、その欄まで移動する。
+        // ブラウザ任せだと、ナビバーや中身が後から入って位置がずれ、ページの先頭に留まってしまう。
+        // 言語を切り替えるたびに飛ばないよう、最初の1回だけ
+        var hashCardScrolled = false;
+        function scrollToHashCardOnce() {
+            if (hashCardScrolled) return;
+            hashCardScrolled = true;
+            var id = (window.location.hash || '').replace('#', '');
+            if (id !== 'passwordCard' && id !== 'payoutCard') return;
+            // 翻訳やナビバーが入り終わるまで高さが定まらないので、少し間をあけて数回試す。
+            // 利用者が自分で動かし始めたら、それ以上は触らない
+            var userMoved = false;
+            ['wheel', 'touchstart', 'keydown'].forEach(function(ev) {
+                window.addEventListener(ev, function() { userMoved = true; }, { once: true, passive: true });
+            });
+            [150, 600, 1500].forEach(function(ms) {
+                setTimeout(function() {
+                    var el = document.getElementById(id);
+                    if (!el || userMoved) return;
+                    el.style.scrollMarginTop = '90px';   // 上に貼り付くナビバーの下に隠れないように
+                    el.scrollIntoView({ block: 'start' });
+                }, ms);
+            });
         }
 
         // ========== Toggle Edit Mode ==========
