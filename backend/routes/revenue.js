@@ -49,7 +49,7 @@ router.get('/shares/calculate', (req, res) => {
 
     } catch (error) {
         console.error('Calculate shares error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -77,15 +77,26 @@ router.post('/agreement/create', async (req, res) => {
             originalLanguage,
             targetLanguages,
             collaborators,
-            isTranslated,
-            createdBy
+            isTranslated
         } = req.body;
+        // 作成者は必ずログイン中の本人（本文の createdBy は読まない）。
+        // 以前は本文の値を信じていたので、他人の作品に自分を取り分つきで登録できた
+        const createdBy = req.user.userId;
 
         // Validate input
-        if (!workId || !workTitle || !originalLanguage || !createdBy) {
-            return res.status(400).json({ 
-                error: 'workId, workTitle, originalLanguage, and createdBy are required' 
+        if (!workId || !workTitle || !originalLanguage) {
+            return res.status(400).json({
+                error: 'workId, workTitle, and originalLanguage are required'
             });
+        }
+
+        // 自分の作品にだけ作れる（管理者は除く）
+        const workOwner = await db.query('SELECT author_id FROM works WHERE work_id = $1', [workId]);
+        if (workOwner.rows.length === 0) {
+            return res.status(404).json({ error: 'Work not found' });
+        }
+        if (workOwner.rows[0].author_id !== req.user.userId && req.user.role !== 'admin') {
+            return res.status(403).json({ error: 'Only the author of this work can create its agreement' });
         }
 
         // Determine if there are separate translator/editor
@@ -109,7 +120,7 @@ router.post('/agreement/create', async (req, res) => {
 
         // Insert agreement into database
         const agreementResult = await db.query(
-            `INSERT INTO revenue_agreements 
+            `INSERT INTO revenue_agreements
              (work_id, agreement_type, is_translated, original_language, target_languages, terms_json, agreement_hash, status, created_by)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
              RETURNING agreement_id`,
@@ -133,7 +144,7 @@ router.post('/agreement/create', async (req, res) => {
             for (const collab of collaborators) {
                 // Add to work_collaborators
                 await db.query(
-                    `INSERT INTO work_collaborators 
+                    `INSERT INTO work_collaborators
                      (work_id, user_id, role, language_code, revenue_share, status, invited_by)
                      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
                     [
@@ -149,7 +160,7 @@ router.post('/agreement/create', async (req, res) => {
 
                 // Add signature requirement
                 await db.query(
-                    `INSERT INTO agreement_signatures 
+                    `INSERT INTO agreement_signatures
                      (agreement_id, user_id, role, status)
                      VALUES ($1, $2, $3, $4)`,
                     [
@@ -171,7 +182,7 @@ router.post('/agreement/create', async (req, res) => {
                     });
 
                     await db.query(
-                        `UPDATE agreement_signatures 
+                        `UPDATE agreement_signatures
                          SET signed_at = $1, signature_hash = $2, ip_address = $3
                          WHERE agreement_id = $4 AND user_id = $5`,
                         [signedAt, signatureHash, req.ip || 'unknown', agreementId, collab.userId]
@@ -190,7 +201,7 @@ router.post('/agreement/create', async (req, res) => {
 
     } catch (error) {
         console.error('Create agreement error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -201,25 +212,31 @@ router.post('/agreement/create', async (req, res) => {
 router.post('/agreement/:id/sign', async (req, res) => {
     try {
         const { id } = req.params;
-        const { userId, agree } = req.body;
+        const { agree } = req.body;
+        // 署名できるのは本人だけ（本文の userId は読まない）
+        const userId = req.user.userId;
 
-        if (!userId) {
-            return res.status(400).json({ error: 'userId is required' });
+        const mySignature = await db.query(
+            'SELECT 1 FROM agreement_signatures WHERE agreement_id = $1 AND user_id = $2',
+            [id, userId]
+        );
+        if (mySignature.rows.length === 0) {
+            return res.status(403).json({ error: 'You are not a party to this agreement' });
         }
 
         if (!agree) {
             // User declined
             await db.query(
-                `UPDATE agreement_signatures 
+                `UPDATE agreement_signatures
                  SET status = 'declined'
                  WHERE agreement_id = $1 AND user_id = $2`,
                 [id, userId]
             );
 
             await db.query(
-                `UPDATE work_collaborators 
+                `UPDATE work_collaborators
                  SET status = 'declined'
-                 WHERE work_id = (SELECT work_id FROM revenue_agreements WHERE agreement_id = $1) 
+                 WHERE work_id = (SELECT work_id FROM revenue_agreements WHERE agreement_id = $1)
                  AND user_id = $2`,
                 [id, userId]
             );
@@ -241,23 +258,23 @@ router.post('/agreement/:id/sign', async (req, res) => {
         });
 
         await db.query(
-            `UPDATE agreement_signatures 
+            `UPDATE agreement_signatures
              SET status = 'signed', signed_at = $1, signature_hash = $2, ip_address = $3
              WHERE agreement_id = $4 AND user_id = $5`,
             [signedAt, signatureHash, req.ip || 'unknown', id, userId]
         );
 
         await db.query(
-            `UPDATE work_collaborators 
+            `UPDATE work_collaborators
              SET status = 'active', accepted_at = $1
-             WHERE work_id = (SELECT work_id FROM revenue_agreements WHERE agreement_id = $2) 
+             WHERE work_id = (SELECT work_id FROM revenue_agreements WHERE agreement_id = $2)
              AND user_id = $3`,
             [signedAt, id, userId]
         );
 
         // Check if all signatures are complete
         const pendingResult = await db.query(
-            `SELECT COUNT(*) as pending FROM agreement_signatures 
+            `SELECT COUNT(*) as pending FROM agreement_signatures
              WHERE agreement_id = $1 AND status = 'pending'`,
             [id]
         );
@@ -266,7 +283,7 @@ router.post('/agreement/:id/sign', async (req, res) => {
 
         if (allSigned) {
             await db.query(
-                `UPDATE revenue_agreements 
+                `UPDATE revenue_agreements
                  SET status = 'active', activated_at = NOW()
                  WHERE agreement_id = $1`,
                 [id]
@@ -282,7 +299,7 @@ router.post('/agreement/:id/sign', async (req, res) => {
 
     } catch (error) {
         console.error('Sign agreement error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -305,6 +322,15 @@ router.get('/agreement/:id', async (req, res) => {
 
         const agreement = agreementResult.rows[0];
 
+        // 見られるのは当事者（作成者・署名者）と管理者だけ。署名者の本名とメールが入っている
+        const isParty = agreement.created_by === req.user.userId || (await db.query(
+            'SELECT 1 FROM agreement_signatures WHERE agreement_id = $1 AND user_id = $2',
+            [id, req.user.userId]
+        )).rows.length > 0;
+        if (!isParty && req.user.role !== 'admin') {
+            return res.status(404).json({ error: 'Agreement not found' });
+        }
+
         const signaturesResult = await db.query(
             `SELECT s.*, u.email, u.first_name, u.last_name
              FROM agreement_signatures s
@@ -324,7 +350,7 @@ router.get('/agreement/:id', async (req, res) => {
 
     } catch (error) {
         console.error('Get agreement error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -334,6 +360,11 @@ router.get('/agreement/:id', async (req, res) => {
  */
 router.post('/calculate-payout', async (req, res) => {
     try {
+        // 共同制作者の本名とメールを返すので、管理者だけ
+        if (req.user.role !== 'admin') {
+            return res.status(403).json({ error: 'Forbidden' });
+        }
+
         const { workId, totalRevenue, currency } = req.body;
 
         if (!workId || totalRevenue === undefined) {
@@ -397,7 +428,7 @@ router.post('/calculate-payout', async (req, res) => {
 
     } catch (error) {
         console.error('Calculate payout error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -408,6 +439,11 @@ router.post('/calculate-payout', async (req, res) => {
 router.get('/user/:userId/earnings', async (req, res) => {
     try {
         const { userId } = req.params;
+
+        // 自分の収益だけ（管理者は除く）
+        if (userId !== req.user.userId && req.user.role !== 'admin') {
+            return res.status(403).json({ error: 'Forbidden' });
+        }
 
         const collaborationsResult = await db.query(
             `SELECT c.*, ra.terms_json, ra.status as agreement_status
@@ -444,7 +480,7 @@ router.get('/user/:userId/earnings', async (req, res) => {
 
     } catch (error) {
         console.error('Get earnings error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 

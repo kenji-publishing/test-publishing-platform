@@ -61,6 +61,20 @@ const PORT = process.env.PORT || 3000;
 // Make db pool available to routes
 app.set('db', db.pool);
 
+// 何で作られているかを名乗らない（X-Powered-By: Express を出さない）
+app.disable('x-powered-by');
+
+// ブラウザ向けの安全ヘッダー（APIと /uploads の応答に付く。画面のHTMLは nginx 側で付ける）
+//   nosniff          … 中身を推測して別の種類として開かせない
+//   X-Frame-Options  … よそのサイトの枠の中に表示させない（だまして押させる手口の対策）
+//   Referrer-Policy  … 外のサイトへ移るとき、見ていたページのURLを渡さない
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 // Middleware
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:8000',
@@ -193,8 +207,12 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   console.error('Error:', err);
   
-  res.status(err.status || 500).json({
-    error: err.message || 'Internal Server Error',
+  // 500番台は内部の事情（SQLやファイルの場所）が混ざるので、外には決まった文だけ返す
+  const status = err.status || 500;
+  res.status(status).json({
+    error: status >= 500 && process.env.NODE_ENV !== 'development'
+      ? 'Internal Server Error'
+      : (err.message || 'Internal Server Error'),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
   });
 });

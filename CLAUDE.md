@@ -196,6 +196,11 @@ test-publishing-platform/
   新しい置き場を作るときは、公開してよいものだけ `PUBLIC_UPLOAD_DIRS` に足すこと
 - **プロフィール写真**は `uploads/avatars/`（公開。ナビバー右上のアイコンに出る）。画面側で512pxのJPEGに縮めて `POST /api/users/avatar`、サーバーは先頭バイトで画像か確かめる。
   送信・表示は navbar.js の `uploadProfilePhoto()` / `showNavAvatar()`。退会と同時に写真ファイルは消える
+- **「だれの操作か」は必ず `req.user.userId`（`middleware/auth.js` の `authenticate`）から取る。** 本文やURLの `userId` を信じないこと。
+  `authenticate` は毎回DBで「有効なアカウントか・いまの役割」を確かめる（トークンに書かれた role は使わない）。ルートごとに独自の認証を書かないこと
+- **`/api/auth-magic/register` と `/recover/*` は2026-11-28に閉じた（410）。** role を確かめずに保存していて管理者になれた／秘密の質問でメールを書き換えられた。復活させないこと。
+  登録は `/api/auth/register` だけ、復旧はパスワード再設定とメールでログインだけ
+- nginx は Cloudflare 以外から来た `CF-Connecting-IP`・`CF-IPCountry` を捨てる（`deploy/nginx-auctlect.conf` の geo）。`/api/health` の geo が unavailable になったら、まずCloudflareのIP一覧が古くないか確かめる
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
 
 ## Key Conventions

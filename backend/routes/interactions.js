@@ -6,6 +6,12 @@ const express = require('express');
 const router = express.Router();
 const db = require('../config/database');
 const { moderateUserContent } = require('../config/moderation');
+const { authenticate } = require('../middleware/auth');
+
+// だれの操作かは、必ずログインの証明（authenticate が確かめた req.user.userId）から取る。
+// 2026-11-28 まで、本文に書かれた userId をそのまま信じていたため、ログインなしで
+// 他人の名前でコメントを書く・他人の作品のコメントを隠す、ができた。
+// 本文の userId / authorId / reporterId / isAuthor は読まないこと。
 
 // ============================================
 // LIKES
@@ -15,12 +21,13 @@ const { moderateUserContent } = require('../config/moderation');
  * POST /api/interactions/like
  * Like a work
  */
-router.post('/like', async (req, res) => {
+router.post('/like', authenticate, async (req, res) => {
     try {
-        const { workId, userId } = req.body;
+        const { workId } = req.body;
+        const userId = req.user.userId;
 
         if (!workId || !userId) {
-            return res.status(400).json({ error: 'workId and userId are required' });
+            return res.status(400).json({ error: 'workId is required' });
         }
 
         // Add like
@@ -49,7 +56,7 @@ router.post('/like', async (req, res) => {
 
     } catch (error) {
         console.error('Like error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -57,12 +64,13 @@ router.post('/like', async (req, res) => {
  * DELETE /api/interactions/like
  * Unlike a work
  */
-router.delete('/like', async (req, res) => {
+router.delete('/like', authenticate, async (req, res) => {
     try {
-        const { workId, userId } = req.body;
+        const { workId } = req.body;
+        const userId = req.user.userId;
 
         if (!workId || !userId) {
-            return res.status(400).json({ error: 'workId and userId are required' });
+            return res.status(400).json({ error: 'workId is required' });
         }
 
         // Remove like
@@ -91,7 +99,7 @@ router.delete('/like', async (req, res) => {
 
     } catch (error) {
         console.error('Unlike error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -99,16 +107,17 @@ router.delete('/like', async (req, res) => {
  * GET /api/interactions/like/check
  * Check if user liked a work
  */
-router.get('/like/check', async (req, res) => {
+router.get('/like/check', authenticate, async (req, res) => {
     try {
-        const { workId, userId } = req.query;
+        const { workId } = req.query;
+        const userId = req.user.userId;
 
         if (!workId || !userId) {
-            return res.status(400).json({ error: 'workId and userId are required' });
+            return res.status(400).json({ error: 'workId is required' });
         }
 
         const result = await db.query(
-            `SELECT * FROM likes WHERE work_id = $1 AND user_id = $2`,
+            `SELECT 1 FROM likes WHERE work_id = $1 AND user_id = $2`,
             [workId, userId]
         );
 
@@ -119,7 +128,7 @@ router.get('/like/check', async (req, res) => {
 
     } catch (error) {
         console.error('Check like error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -134,11 +143,12 @@ router.get('/like/check', async (req, res) => {
 router.get('/comments/:workId', async (req, res) => {
     try {
         const { workId } = req.params;
-        const { page = 1, limit = 20 } = req.query;
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
         const offset = (page - 1) * limit;
 
         const result = await db.query(
-            `SELECT c.*, u.first_name, u.last_name
+            `SELECT c.comment_id, c.work_id, c.user_id, c.content, c.parent_comment_id, c.created_at, COALESCE(NULLIF(u.pen_name, ''), TRIM(u.first_name || ' ' || u.last_name)) AS author_name
              FROM comments c
              JOIN users u ON c.user_id = u.user_id
              WHERE c.work_id = $1 AND c.is_hidden = FALSE AND c.parent_comment_id IS NULL
@@ -150,7 +160,7 @@ router.get('/comments/:workId', async (req, res) => {
         // Get replies for each comment
         const comments = await Promise.all(result.rows.map(async (comment) => {
             const replies = await db.query(
-                `SELECT c.*, u.first_name, u.last_name
+                `SELECT c.comment_id, c.work_id, c.user_id, c.content, c.parent_comment_id, c.created_at, COALESCE(NULLIF(u.pen_name, ''), TRIM(u.first_name || ' ' || u.last_name)) AS author_name
                  FROM comments c
                  JOIN users u ON c.user_id = u.user_id
                  WHERE c.parent_comment_id = $1 AND c.is_hidden = FALSE
@@ -170,13 +180,13 @@ router.get('/comments/:workId', async (req, res) => {
             success: true,
             comments,
             total: parseInt(countResult.rows[0].count),
-            page: parseInt(page),
-            limit: parseInt(limit)
+            page,
+            limit
         });
 
     } catch (error) {
         console.error('Get comments error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -184,12 +194,13 @@ router.get('/comments/:workId', async (req, res) => {
  * POST /api/interactions/comment
  * Add a comment
  */
-router.post('/comment', async (req, res) => {
+router.post('/comment', authenticate, async (req, res) => {
     try {
-        const { workId, userId, content, parentCommentId } = req.body;
+        const { workId, content, parentCommentId } = req.body;
+        const userId = req.user.userId;
 
         if (!workId || !userId || !content) {
-            return res.status(400).json({ error: 'workId, userId, and content are required' });
+            return res.status(400).json({ error: 'workId and content are required' });
         }
 
         // Moderate content
@@ -220,7 +231,7 @@ router.post('/comment', async (req, res) => {
 
         // Get user info
         const userResult = await db.query(
-            `SELECT first_name, last_name FROM users WHERE user_id = $1`,
+            `SELECT COALESCE(NULLIF(pen_name, ''), TRIM(first_name || ' ' || last_name)) AS author_name FROM users WHERE user_id = $1`,
             [userId]
         );
 
@@ -228,15 +239,14 @@ router.post('/comment', async (req, res) => {
             success: true,
             comment: {
                 ...result.rows[0],
-                first_name: userResult.rows[0]?.first_name,
-                last_name: userResult.rows[0]?.last_name
+                author_name: userResult.rows[0]?.author_name
             },
             warning: isFlagged ? 'Your comment has been flagged for review' : null
         });
 
     } catch (error) {
         console.error('Add comment error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -244,14 +254,10 @@ router.post('/comment', async (req, res) => {
  * DELETE /api/interactions/comment/:id
  * Delete a comment (by owner or author)
  */
-router.delete('/comment/:id', async (req, res) => {
+router.delete('/comment/:id', authenticate, async (req, res) => {
     try {
         const { id } = req.params;
-        const { userId, isAuthor } = req.body;
-
-        if (!userId) {
-            return res.status(400).json({ error: 'userId is required' });
-        }
+        const userId = req.user.userId;
 
         // Check ownership or author permission
         const commentCheck = await db.query(
@@ -266,7 +272,7 @@ router.delete('/comment/:id', async (req, res) => {
         }
 
         const comment = commentCheck.rows[0];
-        const canDelete = comment.user_id === userId || comment.author_id === userId;
+        const canDelete = comment.user_id === userId || comment.author_id === userId || req.user.role === 'admin';
 
         if (!canDelete) {
             return res.status(403).json({ error: 'Not authorized to delete this comment' });
@@ -291,7 +297,7 @@ router.delete('/comment/:id', async (req, res) => {
 
     } catch (error) {
         console.error('Delete comment error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -299,13 +305,14 @@ router.delete('/comment/:id', async (req, res) => {
  * POST /api/interactions/comment/:id/report
  * Report a comment
  */
-router.post('/comment/:id/report', async (req, res) => {
+router.post('/comment/:id/report', authenticate, async (req, res) => {
     try {
         const { id } = req.params;
-        const { reporterId, reason, details } = req.body;
+        const { reason, details } = req.body;
+        const reporterId = req.user.userId;
 
-        if (!reporterId || !reason) {
-            return res.status(400).json({ error: 'reporterId and reason are required' });
+        if (!reason) {
+            return res.status(400).json({ error: 'reason is required' });
         }
 
         const validReasons = ['spam', 'harassment', 'hate_speech', 'inappropriate', 'other'];
@@ -320,9 +327,11 @@ router.post('/comment/:id/report', async (req, res) => {
             [id, reporterId, reason, details || null]
         );
 
-        // Update flag count
+        // Update flag count（同じ人が繰り返し通報しても増えないよう、通報の件数から数え直す）
         await db.query(
-            `UPDATE comments SET flag_count = flag_count + 1, is_flagged = TRUE WHERE comment_id = $1`,
+            `UPDATE comments SET flag_count = (SELECT COUNT(*) FROM comment_reports WHERE comment_id = $1),
+                                 is_flagged = TRUE
+             WHERE comment_id = $1`,
             [id]
         );
 
@@ -346,7 +355,7 @@ router.post('/comment/:id/report', async (req, res) => {
 
     } catch (error) {
         console.error('Report comment error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 
@@ -354,14 +363,11 @@ router.post('/comment/:id/report', async (req, res) => {
  * PUT /api/interactions/comment/:id/hide
  * Hide a comment (by work author)
  */
-router.put('/comment/:id/hide', async (req, res) => {
+router.put('/comment/:id/hide', authenticate, async (req, res) => {
     try {
         const { id } = req.params;
-        const { authorId, reason } = req.body;
-
-        if (!authorId) {
-            return res.status(400).json({ error: 'authorId is required' });
-        }
+        const { reason } = req.body;
+        const authorId = req.user.userId;
 
         // Verify author
         const check = await db.query(
@@ -375,7 +381,7 @@ router.put('/comment/:id/hide', async (req, res) => {
             return res.status(404).json({ error: 'Comment not found' });
         }
 
-        if (check.rows[0].author_id !== authorId) {
+        if (check.rows[0].author_id !== authorId && req.user.role !== 'admin') {
             return res.status(403).json({ error: 'Not authorized' });
         }
 
@@ -391,7 +397,7 @@ router.put('/comment/:id/hide', async (req, res) => {
 
     } catch (error) {
         console.error('Hide comment error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Internal error' });
     }
 });
 

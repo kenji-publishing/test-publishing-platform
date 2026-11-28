@@ -49,23 +49,8 @@ const VISITOR_SQL = "COALESCE(user_id::text, session_id)";
 // =============================================
 // Middleware
 // =============================================
-const authenticateToken = (req, res, next) => {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
-    
-    if (!token) {
-        return res.status(401).json({ error: 'Authentication required' });
-    }
-    
-    try {
-        const jwt = require('jsonwebtoken');
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
-        next();
-    } catch (error) {
-        return res.status(403).json({ error: 'Invalid token' });
-    }
-};
+// 共通の認証を使う（停止アカウントの確認・役割はDBの値）。以前はトークンに書かれた role をそのまま信じていた
+const { authenticate: authenticateToken } = require('../middleware/auth');
 
 const requireAdmin = (req, res, next) => {
     if (req.user.role !== 'admin') {

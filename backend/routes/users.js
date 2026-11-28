@@ -1,6 +1,6 @@
 /**
  * User Routes
- * 
+ *
  * Handles user profile management, settings, and self-service features
  */
 
@@ -15,28 +15,9 @@ const { sendEmail } = require('../config/email');
 const { createNotification } = require('../services/notificationService');
 const { encryptField, decryptPayoutDetails } = require('../services/fieldCrypto');
 
-// Simple auth middleware
-const authenticate = async (req, res, next) => {
-  try {
-    if (req.session && req.session.userId) {
-      req.user = { userId: req.session.userId };
-      return next();
-    }
-    
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const jwt = require('jsonwebtoken');
-      const token = authHeader.split(' ')[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      req.user = { userId: decoded.userId };
-      return next();
-    }
-    
-    return res.status(401).json({ error: 'Authentication required' });
-  } catch (error) {
-    return res.status(401).json({ error: 'Invalid authentication' });
-  }
-};
+// 共通の認証を使う（停止・退会アカウントのトークンを弾く）。
+// 以前はこのファイルだけ独自の認証で、停止したアカウントでも受取口座の画面に入れた
+const { authenticate } = require('../middleware/auth');
 
 /**
  * GET /api/users/profile
@@ -46,7 +27,7 @@ router.get('/profile', authenticate, async (req, res) => {
   try {
     const result = await db.query(
       `SELECT u.user_id, u.email, u.first_name, u.last_name, u.pen_name as display_name,
-              u.country_code, u.bio, u.profile_image_url as avatar_url, u.verified, 
+              u.country_code, u.bio, u.profile_image_url as avatar_url, u.verified,
               u.created_at, u.email_verified, u.preferred_language,
               array_agg(DISTINCT ur.role_type) as roles
        FROM users u
@@ -55,11 +36,11 @@ router.get('/profile', authenticate, async (req, res) => {
        GROUP BY u.user_id`,
       [req.user.userId]
     );
-    
+
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'User not found' });
     }
-    
+
     res.json({ user: result.rows[0] });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -97,7 +78,7 @@ router.put('/profile', authenticate, async (req, res) => {
       [first_name, last_name, penName, bio, preferred_language, req.user.userId, clearPen]
     );
     // 返す列は GET /profile と同じ形にそろえる。RETURNING * だとパスワードのハッシュまで画面に返していた
-    
+
     res.json({
       success: true,
       message: 'Profile updated successfully',
@@ -347,17 +328,17 @@ router.put('/payout-details', authenticate, async (req, res) => {
  */
 router.put('/notifications', authenticate, async (req, res) => {
   try {
-    const { 
-      notify_updates, 
-      notify_comments, 
-      notify_sales, 
-      notify_translation, 
-      notify_marketing 
+    const {
+      notify_updates,
+      notify_comments,
+      notify_sales,
+      notify_translation,
+      notify_marketing
     } = req.body;
-    
+
     // Check if notification_settings column exists, if not use json
     const result = await db.query(
-      `UPDATE users 
+      `UPDATE users
        SET notification_settings = $1,
            updated_at = CURRENT_TIMESTAMP
        WHERE user_id = $2
@@ -373,7 +354,7 @@ router.put('/notifications', authenticate, async (req, res) => {
         req.user.userId
       ]
     );
-    
+
     res.json({
       success: true,
       message: 'Notification settings updated'
@@ -423,7 +404,7 @@ router.get('/purchases', authenticate, async (req, res) => {
        LIMIT 50`,
       [req.user.userId]
     );
-    
+
     res.json({
       success: true,
       purchases: result.rows
@@ -445,10 +426,10 @@ router.get('/purchases/:purchaseId/receipt', authenticate, async (req, res) => {
   try {
     const { purchaseId } = req.params;
     const lang = req.query.lang || 'ja'; // Default to Japanese
-    
+
     // Get purchase details
     const result = await db.query(
-      `SELECT 
+      `SELECT
         p.purchase_id,
         p.amount,
         p.currency,
@@ -465,13 +446,13 @@ router.get('/purchases/:purchaseId/receipt', authenticate, async (req, res) => {
        WHERE p.purchase_id = $1 AND p.user_id = $2`,
       [purchaseId, req.user.userId]
     );
-    
+
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Purchase not found' });
     }
-    
+
     const purchase = result.rows[0];
-    
+
     // Generate receipt HTML using the receipt generator service
     const { generateReceiptHTML } = require('../services/receipt-generator');
     const receiptHtml = generateReceiptHTML(purchase, lang);
@@ -479,7 +460,7 @@ router.get('/purchases/:purchaseId/receipt', authenticate, async (req, res) => {
     // Send as HTML (can be printed as PDF by browser)
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(receiptHtml);
-    
+
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -496,17 +477,17 @@ router.post('/delete-request', authenticate, async (req, res) => {
       'SELECT email, first_name FROM users WHERE user_id = $1',
       [req.user.userId]
     );
-    
+
     if (userResult.rows.length === 0) {
       return res.status(404).json({ error: 'User not found' });
     }
-    
+
     const user = userResult.rows[0];
-    
+
     // Generate deletion token
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-    
+
     // Store deletion request
     await db.query(
       `INSERT INTO account_deletion_requests (user_id, token, expires_at)
@@ -514,10 +495,10 @@ router.post('/delete-request', authenticate, async (req, res) => {
        ON CONFLICT (user_id) DO UPDATE SET token = $2, expires_at = $3, created_at = CURRENT_TIMESTAMP`,
       [req.user.userId, token, expiresAt]
     );
-    
+
     // Send confirmation email
     const deleteLink = `${process.env.FRONTEND_URL || 'http://localhost:8000'}/pages/confirm-delete.html?token=${token}`;
-    
+
     await sendEmail(
       user.email,
       '【重要】アカウント削除の確認 - AuctLect',
@@ -532,12 +513,12 @@ router.post('/delete-request', authenticate, async (req, res) => {
        <hr>
        <p style="color: #999; font-size: 12px;">AuctLect サポートチーム</p>`
     );
-    
+
     res.json({
       success: true,
       message: 'Deletion confirmation email sent'
     });
-    
+
   } catch (error) {
     // If table doesn't exist, create it
     if (error.code === '42P01') {
@@ -564,30 +545,30 @@ router.post('/delete-request', authenticate, async (req, res) => {
 router.post('/confirm-delete', async (req, res) => {
   try {
     const { token } = req.body;
-    
+
     if (!token) {
       return res.status(400).json({ error: 'Token is required' });
     }
-    
+
     // Verify token
     const result = await db.query(
-      `SELECT user_id FROM account_deletion_requests 
+      `SELECT user_id FROM account_deletion_requests
        WHERE token = $1 AND expires_at > NOW()`,
       [token]
     );
-    
+
     if (result.rows.length === 0) {
       return res.status(400).json({ error: 'Invalid or expired token' });
     }
-    
+
     const userId = result.rows[0].user_id;
-    
+
     // Get user email for final notification
     const userResult = await db.query(
       'SELECT email, first_name FROM users WHERE user_id = $1',
       [userId]
     );
-    
+
     // 退会時の作品の扱いは、共同制作者がいるかどうかで分ける。
     //
     //  単独作品 → 非公開(archived)。支払先が失われたまま売れ続けるのを防ぐ。
@@ -667,12 +648,12 @@ router.post('/confirm-delete', async (req, res) => {
          <p>AuctLect</p>`
       );
     }
-    
+
     res.json({
       success: true,
       message: 'Account deleted successfully'
     });
-    
+
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -739,7 +720,12 @@ router.get('/lookup/by-identifier', authenticate, async (req, res) => {
 router.get('/:userId', async (req, res) => {
   try {
     const result = await db.query(
-      `SELECT u.user_id, u.first_name, u.last_name, u.pen_name,
+      // ログインなしで見られるので、ペンネームがある人の本名は返さない。
+      // ペンネームが無い人は、氏名がそのままサイト上の表示名なので返す
+      `SELECT u.user_id,
+              CASE WHEN COALESCE(u.pen_name, '') = '' THEN u.first_name END AS first_name,
+              CASE WHEN COALESCE(u.pen_name, '') = '' THEN u.last_name END AS last_name,
+              u.pen_name,
               u.country_code, u.bio, u.profile_image_url, u.verified,
               array_agg(DISTINCT ur.role_type) as roles,
               COUNT(DISTINCT w.work_id) as work_count
@@ -750,11 +736,11 @@ router.get('/:userId', async (req, res) => {
        GROUP BY u.user_id`,
       [req.params.userId]
     );
-    
+
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'User not found' });
     }
-    
+
     res.json({ user: result.rows[0] });
   } catch (error) {
     res.status(500).json({ error: error.message });
