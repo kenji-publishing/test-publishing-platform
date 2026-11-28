@@ -40,7 +40,10 @@ const authenticate = async (req, res, next) => {
     }
 
     const result = await db.query(
+      // password_changed_at は migration 063 で足した列。to_jsonb 経由で読むのは、
+      // 列がまだ無いDBでも落ちないようにするため（ここが落ちると全員がログインできなくなる）
       `SELECT u.account_status, u.role,
+              (to_jsonb(u)->>'password_changed_at')::timestamptz AS password_changed_at,
               (SELECT ur.role_type::text FROM user_roles ur
                 WHERE ur.user_id = u.user_id AND ur.is_active = true LIMIT 1) AS role_type
        FROM users u WHERE u.user_id = $1`,
@@ -51,6 +54,16 @@ const authenticate = async (req, res, next) => {
       return res.status(401).json({
         error: 'Account inactive',
         message: 'This account is no longer active. Please login again'
+      });
+    }
+
+    // パスワードを変える前に発行された証明は使えない（盗まれた証明を、変更で無効にできるように）。
+    // iat は秒単位なので、変更と同時に出した新しい証明を誤って断らないよう1秒の余裕を見る
+    if (account.password_changed_at && decoded.iat &&
+        decoded.iat * 1000 < new Date(account.password_changed_at).getTime() - 1000) {
+      return res.status(401).json({
+        error: 'Token expired',
+        message: 'Your password was changed. Please login again'
       });
     }
 

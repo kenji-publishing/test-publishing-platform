@@ -83,7 +83,7 @@ router.post('/', authenticate, async (req, res) => {
         res.status(201).json({ success: true, reportId: inserted.rows[0].report_id });
     } catch (error) {
         console.error('Create report error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -100,7 +100,7 @@ router.get('/admin/stats', async (req, res) => {
         )).rows[0];
         res.json({ success: true, open: r.open, total: r.total });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -136,7 +136,7 @@ router.get('/admin', async (req, res) => {
         res.json({ success: true, reports: rows });
     } catch (error) {
         console.error('List reports error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -235,7 +235,7 @@ router.post('/admin/:reportId/resolve', async (req, res) => {
     } catch (error) {
         await client.query('ROLLBACK');
         console.error('Resolve report error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     } finally {
         client.release();
     }
@@ -262,7 +262,7 @@ router.post('/admin/works/:workId/restore', async (req, res) => {
         } catch (e) { console.error('Restore notification failed:', e.message); }
         res.json({ success: true });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 

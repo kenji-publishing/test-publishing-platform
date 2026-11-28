@@ -163,7 +163,7 @@ router.post('/register',
       console.error('Registration error:', error);
       res.status(500).json({
         error: 'Registration failed',
-        message: error.message
+        message: require('../utils/internalError')(error)
       });
     }
   }
@@ -280,7 +280,7 @@ router.post('/login',
       console.error('Login error:', error);
       res.status(500).json({
         error: 'Login failed',
-        message: error.message
+        message: require('../utils/internalError')(error)
       });
     }
   }
@@ -409,7 +409,7 @@ router.post('/google', loginLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error('Google Sign-In error:', error);
-    res.status(500).json({ error: 'Google Sign-In failed', message: error.message });
+    res.status(500).json({ error: 'Google Sign-In failed', message: require('../utils/internalError')(error) });
   }
 });
 
@@ -496,7 +496,7 @@ router.get('/me', authenticate, async (req, res) => {
     console.error('Get profile error:', error);
     res.status(500).json({
       error: 'Failed to get profile',
-      message: error.message
+      message: require('../utils/internalError')(error)
     });
   }
 });
@@ -693,7 +693,8 @@ router.post('/reset-password', loginLimiter, async (req, res) => {
 
     const hashed = await bcrypt.hash(newPassword, await bcrypt.genSalt(10));
     await db.query(
-      `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE user_id = $2`,
+      // password_changed_at を進めると、これより前に発行されたログインの証明がすべて無効になる
+      `UPDATE users SET password_hash = $1, password_changed_at = NOW(), updated_at = NOW() WHERE user_id = $2`,
       [hashed, user.user_id]
     );
     await db.query(
@@ -760,12 +761,21 @@ router.put('/password', authenticate, async (req, res) => {
     const salt = await bcrypt.genSalt(12);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
+    // password_changed_at を進めると、これより前に発行されたログインの証明がすべて無効になる
+    // （ほかの端末や、盗まれたかもしれない証明を締め出す）
     await db.query(
-      'UPDATE users SET password_hash = $1, updated_at = NOW() WHERE user_id = $2',
+      'UPDATE users SET password_hash = $1, password_changed_at = NOW(), updated_at = NOW() WHERE user_id = $2',
       [hashedPassword, req.user.userId]
     );
 
-    res.json({ message: 'Password updated successfully' });
+    // いま操作している本人まで締め出さないよう、新しい証明を返す（画面が保存し直す）
+    const token = jwt.sign(
+      { userId: req.user.userId, email: req.user.email, role: req.user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    );
+
+    res.json({ message: 'Password updated successfully', token });
   } catch (error) {
     console.error('Change password error:', error);
     res.status(500).json({ error: 'Failed to change password' });

@@ -78,7 +78,7 @@ router.get('/stats', async (req, res) => {
     });
   } catch (error) {
     console.error('Stats error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -133,7 +133,7 @@ router.get('/activity', async (req, res) => {
     res.json({ activities });
   } catch (error) {
     console.error('Activity error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -230,7 +230,7 @@ router.get('/users', async (req, res) => {
     });
   } catch (error) {
     console.error('Users list error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -301,7 +301,7 @@ router.get('/users/:userId', async (req, res) => {
     });
   } catch (error) {
     console.error('User detail error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -343,7 +343,7 @@ router.patch('/users/:userId/status', async (req, res) => {
     });
   } catch (error) {
     console.error('Status update error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -375,7 +375,7 @@ router.patch('/users/:userId/verify', async (req, res) => {
     });
   } catch (error) {
     console.error('Verify error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -418,7 +418,7 @@ router.post('/users/:userId/roles', async (req, res) => {
     res.json({ message: `Role '${role}' added to user` });
   } catch (error) {
     console.error('Add role error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -438,7 +438,7 @@ router.delete('/users/:userId/roles/:role', async (req, res) => {
     res.json({ message: `Role '${role}' removed from user` });
   } catch (error) {
     console.error('Remove role error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 

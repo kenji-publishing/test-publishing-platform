@@ -513,7 +513,7 @@ router.post('/free/:workId', authenticate, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Free acquisition error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -669,7 +669,7 @@ router.post('/create-checkout-session', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Stripe error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -688,7 +688,7 @@ router.get('/earnings', authenticate, async (req, res) => {
     
     res.json({ earnings: result.rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 

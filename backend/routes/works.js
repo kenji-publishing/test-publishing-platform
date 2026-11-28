@@ -263,7 +263,7 @@ router.get('/my', authenticate, async (req, res) => {
         res.json({ success: true, works: result.rows });
     } catch (error) {
         console.error('Get my works error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -295,7 +295,7 @@ router.get('/my/:workId', authenticate, async (req, res) => {
         res.json({ success: true, work });
     } catch (error) {
         console.error('Get my work error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -426,7 +426,7 @@ router.get('/', async (req, res) => {
         });
     } catch (error) {
         console.error('Get works error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -449,7 +449,7 @@ router.get('/my/all', authenticate, async (req, res) => {
         });
     } catch (error) {
         console.error('Get my works error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -480,7 +480,7 @@ router.get('/collaborations/mine', authenticate, async (req, res) => {
         res.json({ success: true, collaborations: result.rows });
     } catch (error) {
         console.error('Get my collaborations error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -522,7 +522,7 @@ router.get('/collaboration-requests/incoming', authenticate, async (req, res) =>
         res.json({ success: true, requests: result.rows });
     } catch (error) {
         console.error('Get collaboration requests error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -548,7 +548,7 @@ router.get('/collaboration-partners/mine', authenticate, async (req, res) => {
         res.json({ success: true, partners: result.rows });
     } catch (error) {
         console.error('Get collaboration partners error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -608,7 +608,7 @@ router.post('/:workId/apply', authenticate, async (req, res) => {
         res.json({ success: true, status: 'requested' });
     } catch (error) {
         console.error('Apply error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -677,7 +677,7 @@ async function handleRequestDecision(req, res, approve) {
     } catch (error) {
         await client.query('ROLLBACK');
         console.error('Request decision error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     } finally {
         client.release();
     }
@@ -728,7 +728,7 @@ router.post('/collaborators/:collaboratorId/progress', authenticate, async (req,
         res.json({ success: true });
     } catch (error) {
         console.error('Progress report error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -805,7 +805,7 @@ router.get('/:workId', async (req, res) => {
         });
     } catch (error) {
         console.error('Get work error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1008,7 +1008,7 @@ router.get('/:workId/preview', async (req, res) => {
         });
     } catch (error) {
         console.error('Get preview error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1080,7 +1080,7 @@ router.get('/:workId/full', authenticate, async (req, res) => {
         });
     } catch (error) {
         console.error('Get full work error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1174,7 +1174,7 @@ router.post('/:workId/pages', authenticate, workPageUpload.single('page'), async
     } catch (error) {
         console.error('Upload work page error:', error);
         if (req.file) fs.unlink(req.file.path, () => {});
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1204,7 +1204,7 @@ router.delete('/:workId/pages', authenticate, async (req, res) => {
         res.json({ success: true, deleted: removed.length });
     } catch (error) {
         console.error('Delete work pages error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1232,7 +1232,7 @@ router.get('/:workId/pages', authenticate, async (req, res) => {
         });
     } catch (error) {
         console.error('List work pages error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1258,7 +1258,7 @@ router.get('/:workId/pages/:pageNo/image', authenticate, async (req, res) => {
         res.sendFile(p);
     } catch (error) {
         console.error('Serve work page error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1305,7 +1305,7 @@ router.get('/:workId/preview/pages/:pageNo/image', async (req, res) => {
         res.sendFile(p);
     } catch (error) {
         console.error('Serve preview page error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1666,7 +1666,7 @@ router.delete('/:workId', authenticate, async (req, res) => {
         });
     } catch (error) {
         console.error('Delete work error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1695,7 +1695,7 @@ router.get('/:workId/position', authenticate, async (req, res) => {
         });
     } catch (error) {
         console.error('Get reading position error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1720,7 +1720,7 @@ router.put('/:workId/position', authenticate, async (req, res) => {
         res.json({ success: true });
     } catch (error) {
         console.error('Save reading position error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 

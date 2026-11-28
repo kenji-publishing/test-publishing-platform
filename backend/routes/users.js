@@ -43,7 +43,7 @@ router.get('/profile', authenticate, async (req, res) => {
 
     res.json({ user: result.rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -85,7 +85,7 @@ router.put('/profile', authenticate, async (req, res) => {
       user: result.rows[0]
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -179,7 +179,7 @@ router.get('/payout-details', authenticate, async (req, res) => {
     res.json({ payout: decryptPayoutDetails(result.rows[0]) || null });
   } catch (error) {
     console.error('Get payout details error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -318,7 +318,7 @@ router.put('/payout-details', authenticate, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Save payout details error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -462,7 +462,7 @@ router.get('/purchases/:purchaseId/receipt', authenticate, async (req, res) => {
     res.send(receiptHtml);
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -534,7 +534,7 @@ router.post('/delete-request', authenticate, async (req, res) => {
       // Retry
       return router.handle(req, res);
     }
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -655,7 +655,7 @@ router.post('/confirm-delete', async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -694,7 +694,7 @@ router.get('/lookup/search', authenticate, async (req, res) => {
     res.json({ success: true, users: result.rows });
   } catch (error) {
     console.error('User search error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -713,7 +713,7 @@ router.get('/lookup/by-identifier', authenticate, async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'User not found' });
     res.json({ success: true, user: result.rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -743,7 +743,7 @@ router.get('/:userId', async (req, res) => {
 
     res.json({ user: result.rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 

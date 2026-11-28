@@ -44,7 +44,7 @@ router.post('/', authenticate, emailRequestLimiter, async (req, res) => {
         res.status(201).json({ success: true, inquiryId: row.inquiry_id });
     } catch (error) {
         console.error('Create inquiry error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -61,7 +61,7 @@ router.get('/admin/stats', async (req, res) => {
         )).rows[0];
         res.json({ success: true, open: r.open, total: r.total });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -90,7 +90,7 @@ router.get('/admin', async (req, res) => {
         res.json({ success: true, inquiries: rows });
     } catch (error) {
         console.error('List inquiries error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -174,7 +174,7 @@ router.post('/admin/:inquiryId/reply', async (req, res) => {
         res.json({ success: true, conversationId });
     } catch (error) {
         console.error('Reply inquiry error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -188,7 +188,7 @@ router.post('/admin/:inquiryId/close', async (req, res) => {
         if (!r.rows.length) return res.status(404).json({ error: 'Inquiry not found' });
         res.json({ success: true });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 

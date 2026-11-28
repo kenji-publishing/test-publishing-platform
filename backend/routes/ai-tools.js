@@ -195,7 +195,7 @@ router.post('/manga/sample', authenticate, async (req, res) => {
         res.json({ success: true, samples });
     } catch (error) {
         console.error('Manga sample error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -290,7 +290,7 @@ router.post('/manga/checkout', authenticate, async (req, res) => {
         res.json({ success: true, orderId, url: session.url, amount, currency, pages });
     } catch (error) {
         console.error('Manga checkout error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -382,7 +382,7 @@ router.post('/checkout', authenticate, async (req, res) => {
         res.json({ success: true, orderId, url: session.url, amount, currency });
     } catch (error) {
         console.error('AI tool checkout error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -431,7 +431,7 @@ router.get('/orders/:orderId', authenticate, async (req, res) => {
         });
     } catch (error) {
         console.error('Get AI tool order error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -459,7 +459,7 @@ router.get('/orders/:orderId/page/:pageNo', authenticate, async (req, res) => {
         res.sendFile(p);
     } catch (error) {
         console.error('Serve manga page error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -486,7 +486,7 @@ router.post('/orders/:orderId/confirm', authenticate, async (req, res) => {
         res.json({ success: true, status: 'pending' });
     } catch (error) {
         console.error('Confirm AI tool order error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -542,7 +542,7 @@ router.post('/orders/:orderId/repay', authenticate, async (req, res) => {
         res.json({ success: true, url: session.url });
     } catch (error) {
         console.error('Repay error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -671,7 +671,7 @@ router.post('/orders/:orderId/run', authenticate, async (req, res) => {
         res.json({ success: true, status: 'processing' });
     } catch (error) {
         console.error('Run AI tool order error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -713,7 +713,7 @@ router.get('/orders/:orderId/job', authenticate, async (req, res) => {
         res.json({ success: true, status: 'idle', progress: 0, result: null, error: order.error || null });
     } catch (error) {
         console.error('AI tool job poll error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 

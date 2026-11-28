@@ -148,7 +148,7 @@ router.get('/', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Get notifications error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -176,7 +176,7 @@ router.get('/unread-count', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Get unread count error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -208,7 +208,7 @@ router.put('/:id/read', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Mark as read error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -236,7 +236,7 @@ router.put('/read-all', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Mark all as read error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -267,7 +267,7 @@ router.delete('/:id', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Delete notification error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -298,7 +298,7 @@ router.delete('/clear-all', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Clear all notifications error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -334,7 +334,7 @@ router.get('/preferences', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Get preferences error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -371,7 +371,7 @@ router.put('/preferences', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Update preferences error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -431,7 +431,7 @@ router.post('/create', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Create notification error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -657,7 +657,7 @@ router.post('/demo/generate-all', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Generate demo notifications error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -767,7 +767,7 @@ router.post('/demo/generate', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Generate demo notification error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -823,7 +823,7 @@ router.post('/welcome', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Welcome notification error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -887,7 +887,7 @@ router.post('/translation-complete', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Translation notification error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -947,7 +947,7 @@ router.post('/purchase', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Purchase notification error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -1031,7 +1031,7 @@ router.post('/test', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Test notification error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -1062,7 +1062,7 @@ router.get('/settings', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 

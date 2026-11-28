@@ -71,7 +71,7 @@ router.get('/mine', authenticate, async (req, res) => {
         res.json({ success: true, received, sent });
     } catch (error) {
         console.error('Get agreements error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -127,7 +127,7 @@ router.post('/:agreementId/sign', authenticate, async (req, res) => {
     } catch (error) {
         await client.query('ROLLBACK');
         console.error('Sign agreement error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     } finally {
         client.release();
     }
@@ -163,7 +163,7 @@ router.post('/:agreementId/decline', authenticate, async (req, res) => {
     } catch (error) {
         await client.query('ROLLBACK');
         console.error('Decline agreement error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     } finally {
         client.release();
     }

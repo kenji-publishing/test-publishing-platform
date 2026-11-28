@@ -200,6 +200,10 @@ test-publishing-platform/
   `authenticate` は毎回DBで「有効なアカウントか・いまの役割」を確かめる（トークンに書かれた role は使わない）。ルートごとに独自の認証を書かないこと
 - **`/api/auth-magic/register` と `/recover/*` は2026-11-28に閉じた（410）。** role を確かめずに保存していて管理者になれた／秘密の質問でメールを書き換えられた。復活させないこと。
   登録は `/api/auth/register` だけ、復旧はパスワード再設定とメールでログインだけ
+- **500の応答に `error.message` を入れない。** `require('../utils/internalError')(error)` を使う（本番は決まった文だけ返し、中身は pm2 のログへ）
+- **パスワードを変えると、それより前のログインはすべて切れる**（`users.password_changed_at`・migration 063）。変更した本人には新しい証明を返し、画面が保存し直す
+- **外部の部品（別のCDN・Stripe.js など）をページに足すときは、`deploy/nginx-auctlect.conf` の `$site_csp` にも足す。** 足し忘れるとその部品だけ黙って読み込まれない。
+  ローカルでは `.claude/csp-test.txt` に同じ文を置くと確認用サーバーが同じ制限を掛ける
 - nginx は Cloudflare 以外から来た `CF-Connecting-IP`・`CF-IPCountry` を捨てる（`deploy/nginx-auctlect.conf` の geo）。`/api/health` の geo が unavailable になったら、まずCloudflareのIP一覧が古くないか確かめる
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
 

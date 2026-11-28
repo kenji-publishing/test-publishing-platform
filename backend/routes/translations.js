@@ -25,7 +25,7 @@ router.get('/work/:workId', async (req, res) => {
     
     res.json({ translations: result.rows });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -61,7 +61,7 @@ router.post('/', authenticate, async (req, res) => {
       translation: result.rows[0]
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 

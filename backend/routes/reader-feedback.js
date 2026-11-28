@@ -144,7 +144,7 @@ router.get('/admin/stats', async (req, res) => {
         
     } catch (error) {
         console.error('Admin get stats error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -284,7 +284,7 @@ router.get('/admin/all', async (req, res) => {
         
     } catch (error) {
         console.error('Admin get all feedback error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -341,7 +341,7 @@ router.patch('/admin/:feedbackId/resolve', async (req, res) => {
         
     } catch (error) {
         console.error('Admin resolve feedback error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -382,7 +382,7 @@ router.delete('/admin/:feedbackId', async (req, res) => {
         
     } catch (error) {
         console.error('Admin delete feedback error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -508,7 +508,7 @@ router.post('/', async (req, res) => {
         
     } catch (error) {
         console.error('Submit feedback error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -633,7 +633,7 @@ router.get('/work/:workId', async (req, res) => {
         
     } catch (error) {
         console.error('Get work feedback error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -703,7 +703,7 @@ router.get('/:feedbackId', async (req, res) => {
         
     } catch (error) {
         console.error('Get feedback detail error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -762,7 +762,7 @@ router.post('/:feedbackId/agree', async (req, res) => {
         
     } catch (error) {
         console.error('Agree feedback error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -805,7 +805,7 @@ router.delete('/:feedbackId/agree', async (req, res) => {
         
     } catch (error) {
         console.error('Remove agreement error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -859,7 +859,7 @@ router.get('/notifications/my', async (req, res) => {
         
     } catch (error) {
         console.error('Get notifications error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -893,7 +893,7 @@ router.patch('/notifications/:notificationId/read', async (req, res) => {
         
     } catch (error) {
         console.error('Mark notification read error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -963,7 +963,7 @@ router.patch('/:feedbackId/resolve', async (req, res) => {
         
     } catch (error) {
         console.error('Resolve feedback error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1026,7 +1026,7 @@ router.get('/stats/work/:workId', async (req, res) => {
         
     } catch (error) {
         console.error('Get feedback stats error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -1070,7 +1070,7 @@ router.get('/my/reports', async (req, res) => {
         
     } catch (error) {
         console.error('Get my reports error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 

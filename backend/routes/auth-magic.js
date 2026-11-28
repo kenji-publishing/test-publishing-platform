@@ -11,7 +11,6 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/database');
 const { sendEmail, templates } = require('../config/email');
 const { loginLimiter, registerLimiter, emailRequestLimiter } = require('../middleware/rateLimits');
-const { authenticate } = require('../middleware/auth');
 
 // Configuration
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:8000';
@@ -228,76 +227,11 @@ router.all('/recover/*', (req, res) => {
 });
 
 /**
- * POST /api/auth-magic/backup-codes/regenerate
- * Generate new backup codes (requires authentication)
+ * /api/auth-magic/backup-codes/* : 2026-11-28 に閉じた。
+ * バックアップコードは復旧（/recover/backup-code）のためのもので、そちらを閉じたので使い道がない。
  */
-router.post('/backup-codes/regenerate', authenticate, async (req, res) => {
-  try {
-    const decoded = req.user;
-
-    await db.query('DELETE FROM backup_codes WHERE user_id = $1', [decoded.userId]);
-
-    const backupCodes = generateBackupCodes();
-    for (const code of backupCodes) {
-      const codeHash = await hashValue(code);
-      await db.query(
-        'INSERT INTO backup_codes (user_id, code_hash) VALUES ($1, $2)',
-        [decoded.userId, codeHash]
-      );
-    }
-
-    res.json({
-      success: true,
-      message: 'New backup codes generated',
-      backupCodes: backupCodes
-    });
-
-  } catch (error) {
-    console.error('Regenerate backup codes error:', error);
-    res.status(500).json({ error: 'Internal error' });
-  }
-});
-
-/**
- * GET /api/auth-magic/backup-codes/count
- * Get remaining backup code count (requires authentication)
- */
-router.get('/backup-codes/count', async (req, res) => {
-  try {
-    // Try session auth first
-    let userId = null;
-    
-    if (req.session && req.session.userId) {
-      userId = req.session.userId;
-    } else {
-      // Try JWT auth
-      const authHeader = req.headers.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        const token = authHeader.split(' ')[1];
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        userId = decoded.userId;
-      }
-    }
-    
-    if (!userId) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-
-    const result = await db.query(
-      'SELECT COUNT(*) as count FROM backup_codes WHERE user_id = $1 AND is_used = FALSE',
-      [userId]
-    );
-
-    res.json({
-      success: true,
-      count: parseInt(result.rows[0].count)
-    });
-
-  } catch (error) {
-    console.error('Get backup code count error:', error);
-    // Return 0 if table doesn't exist
-    res.json({ success: true, count: 0 });
-  }
+router.all('/backup-codes/*', (req, res) => {
+  res.status(410).json({ error: 'Backup codes have been retired.' });
 });
 
 module.exports = router;

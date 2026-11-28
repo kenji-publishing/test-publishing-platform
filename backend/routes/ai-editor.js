@@ -55,7 +55,7 @@ router.post('/sample', authenticate, async (req, res) => {
         res.json({ success: true, samples });
     } catch (error) {
         console.error('AI editor sample error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 

@@ -208,7 +208,7 @@ router.get('/preview', async (req, res) => {
         });
     } catch (error) {
         console.error('Payout preview error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -258,7 +258,7 @@ router.post('/runs', async (req, res) => {
     } catch (error) {
         await client.query('ROLLBACK');
         console.error('Payout finalize error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     } finally {
         client.release();
     }
@@ -282,7 +282,7 @@ router.get('/runs', async (req, res) => {
         res.json({ success: true, runs });
     } catch (error) {
         console.error('List payout runs error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -299,7 +299,7 @@ router.get('/runs/:runId', async (req, res) => {
         res.json({ success: true, run, items });
     } catch (error) {
         console.error('Get payout run error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -388,7 +388,7 @@ router.get('/runs/:runId/wise.csv', async (req, res) => {
         res.send('﻿' + lines.join('\n'));
     } catch (error) {
         console.error('Wise CSV error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -422,7 +422,7 @@ router.get('/runs/:runId/summary.csv', async (req, res) => {
         res.send('﻿' + lines.join('\n'));
     } catch (error) {
         console.error('Summary CSV error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -460,7 +460,7 @@ router.post('/runs/:runId/mark-paid', async (req, res) => {
         res.json({ success: true, notified: items.length });
     } catch (error) {
         console.error('Mark paid error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 

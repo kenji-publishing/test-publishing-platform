@@ -30,7 +30,7 @@ router.get('/unread-count', async (req, res) => {
         res.json({ success: true, count: parseInt(result.rows[0].count, 10) });
     } catch (error) {
         console.error('Unread messages count error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -63,7 +63,7 @@ router.get('/conversations', async (req, res) => {
 
     } catch (error) {
         console.error('Get conversations error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -109,7 +109,7 @@ router.get('/conversation/:id', async (req, res) => {
 
     } catch (error) {
         console.error('Get messages error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -198,7 +198,7 @@ router.post('/send', async (req, res) => {
 
     } catch (error) {
         console.error('Send message error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -257,7 +257,7 @@ router.post('/proposal', async (req, res) => {
 
     } catch (error) {
         console.error('Create proposal error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -294,7 +294,7 @@ router.get('/proposals', async (req, res) => {
 
     } catch (error) {
         console.error('Get proposals error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -336,7 +336,7 @@ router.put('/proposal/:id/respond', async (req, res) => {
 
     } catch (error) {
         console.error('Respond to proposal error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -366,7 +366,7 @@ router.post('/block', async (req, res) => {
 
     } catch (error) {
         console.error('Block user error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 
@@ -396,7 +396,7 @@ router.put('/settings', async (req, res) => {
 
     } catch (error) {
         console.error('Update settings error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: require('../utils/internalError')(error) });
     }
 });
 

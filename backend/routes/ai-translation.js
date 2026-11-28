@@ -69,7 +69,7 @@ router.post('/sample', authenticate, async (req, res) => {
     res.json({ success: true, samples });
   } catch (error) {
     console.error('AI translation sample error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -186,7 +186,7 @@ router.post('/request', authenticate, async (req, res) => {
 
   } catch (error) {
     console.error('Translation request error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -259,7 +259,7 @@ router.post('/translate/:translationId', authenticate, async (req, res) => {
       ['failed', req.params.translationId]
     );
     
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -286,7 +286,7 @@ router.get('/status/:workId', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
@@ -327,7 +327,7 @@ router.get('/usage', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: require('../utils/internalError')(error) });
   }
 });
 
