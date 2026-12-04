@@ -165,8 +165,8 @@ function generateAgreementTerms(config) {
         platformShare: REVENUE_SHARES.PLATFORM,
         terms: [
             'Revenue is calculated monthly based on sales',
-            'Payments are processed within 30 days of month end',
-            'Minimum payout threshold is $10 USD',
+            'Each month closes at month-end; payouts are made by the 15th of the following month',
+            'Minimum payout is ¥3,000 / $20 / £15 or the equivalent; smaller balances carry over to the next month',
             'All parties must agree to any changes in revenue split',
             'Work deletion requires 30 days notice to all collaborators',
             'Disputes will be resolved through AuctLect mediation'
