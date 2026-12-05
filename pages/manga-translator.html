@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612051921">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612052026">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612051921">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612052026">
     <title data-i18n="mangaTranslator.pageTitle">Manga Translator - AuctLect</title>
     
     <!-- Google Fonts -->
@@ -17,26 +17,26 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
     <!-- Platform CSS -->
-    <link href="../css/variables.css?v=202612051921" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style-new.css?v=202612051921">
-    <link href="../css/components.css?v=202612051921" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612051921" rel="stylesheet">
-    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612051921">
+    <link href="../css/variables.css?v=202612052026" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style-new.css?v=202612052026">
+    <link href="../css/components.css?v=202612052026" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612052026" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612052026">
     
     <!-- 言語ファイル（9言語） -->
-    <script src="../js/lang/ja.js?v=202612051921"></script>
-    <script src="../js/lang/en.js?v=202612051921"></script>
-    <script src="../js/lang/zh.js?v=202612051921"></script>
-    <script src="../js/lang/zh-TW.js?v=202612051921"></script>
-    <script src="../js/lang/es.js?v=202612051921"></script>
-    <script src="../js/lang/fr.js?v=202612051921"></script>
-    <script src="../js/lang/de.js?v=202612051921"></script>
-    <script src="../js/lang/ko.js?v=202612051921"></script>
-    <script src="../js/lang/ar.js?v=202612051921"></script>
-    <script src="../js/lang/pt.js?v=202612051921"></script>
-    <script src="../js/lang/it.js?v=202612051921"></script>
-    <script src="../js/config.js?v=202612051921"></script>
-    <script src="../js/wizard-common.js?v=202612051921"></script>
+    <script src="../js/lang/ja.js?v=202612052026"></script>
+    <script src="../js/lang/en.js?v=202612052026"></script>
+    <script src="../js/lang/zh.js?v=202612052026"></script>
+    <script src="../js/lang/zh-TW.js?v=202612052026"></script>
+    <script src="../js/lang/es.js?v=202612052026"></script>
+    <script src="../js/lang/fr.js?v=202612052026"></script>
+    <script src="../js/lang/de.js?v=202612052026"></script>
+    <script src="../js/lang/ko.js?v=202612052026"></script>
+    <script src="../js/lang/ar.js?v=202612052026"></script>
+    <script src="../js/lang/pt.js?v=202612052026"></script>
+    <script src="../js/lang/it.js?v=202612052026"></script>
+    <script src="../js/config.js?v=202612052026"></script>
+    <script src="../js/wizard-common.js?v=202612052026"></script>
     <!-- 翻訳ベース（共通関数） -->
     
 
@@ -597,7 +597,7 @@
         .pricing-row { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--color-border); font-size: 0.85rem; flex-wrap: wrap; gap: 0.5rem; }
         .pricing-model { font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
         .pricing-info { color: var(--color-text-secondary); font-size: 0.8rem; }
-        .model-badge { font-size: 0.55rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .model-badge { font-size: 0.68rem; white-space: nowrap; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
         .badge-fast { background: #E8F5E9; color: #2E7D32; }
         .badge-balanced { background: #E3F2FD; color: #1565C0; }
         .badge-premium { background: #FFF3E0; color: #E65100; }
@@ -1384,6 +1384,15 @@
     }
     function updateStep1Prices() {
         const L = getLang();
+        // 品質の札（FAST / BALANCED / PREMIUM）を表示言語の名前にする。モデル名（Haiku 等）はそのまま残す
+        const tierLabel = {
+            fast:     { en: 'Economy', ja: 'エコノミー', zh: '經濟', es: 'Económico', fr: 'Économique', de: 'Economy', ko: '이코노미', ar: 'اقتصادي', pt: 'Econômico', it: 'Economico' },
+            balanced: { en: 'Standard', ja: '標準', zh: '標準', es: 'Estándar', fr: 'Standard', de: 'Standard', ko: '표준', ar: 'قياسي', pt: 'Padrão', it: 'Standard' },
+            premium:  { en: 'Premium', ja: '最高品質', zh: '最高品質', es: 'Máxima calidad', fr: 'Qualité maximale', de: 'Höchste Qualität', ko: '최고 품질', ar: 'أعلى جودة', pt: 'Qualidade máxima', it: 'Qualità massima' }
+        };
+        Object.keys(tierLabel).forEach(k => {
+            document.querySelectorAll('.model-badge.badge-' + k).forEach(b => { b.textContent = tierLabel[k][L] || tierLabel[k].en; });
+        });
         const descMap = {
             haiku:  { en:'Fast, for simple manga', ja:'\u9ad8\u901f\u3001\u30b7\u30f3\u30d7\u30eb\u306a\u30de\u30f3\u30ac\u5411\u304d', zh:'\u5feb\u901f\uff0c\u9069\u5408\u7c21\u55ae\u6f2b\u756b', es:'R\u00e1pido, para manga simple', fr:'Rapide, pour manga simple', de:'Schnell, f\u00fcr einfachen Manga', ko:'\ube60\ub984, \uac04\ub2e8\ud55c \ub9cc\ud654\uc6a9', ar:'\u0633\u0631\u064a\u0639\u060c \u0644\u0644\u0645\u0627\u0646\u063a\u0627 \u0627\u0644\u0628\u0633\u064a\u0637\u0629', pt:'R\u00e1pido, para mang\u00e1 simples', it:'Veloce, per manga semplici' },
             sonnet: { en:'Best quality-cost balance', ja:'\u54c1\u8cea\u3068\u30b3\u30b9\u30c8\u306e\u30d0\u30e9\u30f3\u30b9\u578b', zh:'\u6700\u4f73\u6027\u50f9\u6bd4', 'zh-TW': '\u6700\u4f73\u50f9\u6548\u6bd4', es:'Mejor equilibrio calidad-precio', fr:'Meilleur rapport qualit\u00e9-prix', de:'Bestes Preis-Leistungs-Verh\u00e4ltnis', ko:'\ud488\uc9c8\uacfc \ube44\uc6a9\uc758 \uade0\ud615', ar:'\u0623\u0641\u0636\u0644 \u062a\u0648\u0627\u0632\u0646 \u062c\u0648\u062f\u0629-\u062a\u0643\u0644\u0641\u0629', pt:'Melhor equil\u00edbrio qualidade-custo', it:'Miglior equilibrio qualit\u00e0-prezzo' },
@@ -2598,8 +2607,8 @@
     </script>
     <!-- Bootstrap JS (Pattern C navbar requires) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612051921"></script>
-    <script src="../js/navbar.js?v=202612051921"></script>
+    <script src="../js/i18n.js?v=202612052026"></script>
+    <script src="../js/navbar.js?v=202612052026"></script>
     <!-- Language Switcher -->
     <!-- Notification Badge -->
 </body>

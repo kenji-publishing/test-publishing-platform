@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612051921">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612052026">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Editor - AuctLect</title>
 
@@ -16,25 +16,25 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
     <!-- Platform CSS -->
-    <link href="../css/variables.css?v=202612051921" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style-new.css?v=202612051921">
-    <link href="../css/components.css?v=202612051921" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612051921" rel="stylesheet">
-    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612051921">
+    <link href="../css/variables.css?v=202612052026" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style-new.css?v=202612052026">
+    <link href="../css/components.css?v=202612052026" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612052026" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612052026">
 
     <!-- 言語ファイル（9言語） -->
-    <script src="../js/lang/ja.js?v=202612051921"></script>
-    <script src="../js/lang/en.js?v=202612051921"></script>
-    <script src="../js/lang/zh.js?v=202612051921"></script>
-    <script src="../js/lang/zh-TW.js?v=202612051921"></script>
-    <script src="../js/lang/es.js?v=202612051921"></script>
-    <script src="../js/lang/fr.js?v=202612051921"></script>
-    <script src="../js/lang/de.js?v=202612051921"></script>
-    <script src="../js/lang/ko.js?v=202612051921"></script>
-    <script src="../js/lang/ar.js?v=202612051921"></script>
-    <script src="../js/lang/pt.js?v=202612051921"></script>
-    <script src="../js/lang/it.js?v=202612051921"></script>
-    <script src="../js/wizard-common.js?v=202612051921"></script>
+    <script src="../js/lang/ja.js?v=202612052026"></script>
+    <script src="../js/lang/en.js?v=202612052026"></script>
+    <script src="../js/lang/zh.js?v=202612052026"></script>
+    <script src="../js/lang/zh-TW.js?v=202612052026"></script>
+    <script src="../js/lang/es.js?v=202612052026"></script>
+    <script src="../js/lang/fr.js?v=202612052026"></script>
+    <script src="../js/lang/de.js?v=202612052026"></script>
+    <script src="../js/lang/ko.js?v=202612052026"></script>
+    <script src="../js/lang/ar.js?v=202612052026"></script>
+    <script src="../js/lang/pt.js?v=202612052026"></script>
+    <script src="../js/lang/it.js?v=202612052026"></script>
+    <script src="../js/wizard-common.js?v=202612052026"></script>
 
     <style>
         :root {
@@ -559,7 +559,7 @@
         .pricing-row { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--color-border); font-size: 0.85rem; flex-wrap: wrap; gap: 0.5rem; }
         .pricing-model { font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
         .pricing-info { color: var(--color-text-secondary); font-size: 0.8rem; }
-        .model-badge { font-size: 0.55rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .model-badge { font-size: 0.68rem; white-space: nowrap; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
         .badge-fast { background: #E8F5E9; color: #2E7D32; }
         .badge-balanced { background: #E3F2FD; color: #1565C0; }
         .badge-premium { background: #FFF3E0; color: #E65100; }
@@ -1213,6 +1213,15 @@
     // Update Step 1 prices in selected currency
     function updateStep1Prices() {
         const L = getLang();
+        // 品質の札（FAST / BALANCED / PREMIUM）を表示言語の名前にする。モデル名（Haiku 等）はそのまま残す
+        const tierLabel = {
+            fast:     { en: 'Economy', ja: 'エコノミー', zh: '經濟', es: 'Económico', fr: 'Économique', de: 'Economy', ko: '이코노미', ar: 'اقتصادي', pt: 'Econômico', it: 'Economico' },
+            balanced: { en: 'Standard', ja: '標準', zh: '標準', es: 'Estándar', fr: 'Standard', de: 'Standard', ko: '표준', ar: 'قياسي', pt: 'Padrão', it: 'Standard' },
+            premium:  { en: 'Premium', ja: '最高品質', zh: '最高品質', es: 'Máxima calidad', fr: 'Qualité maximale', de: 'Höchste Qualität', ko: '최고 품질', ar: 'أعلى جودة', pt: 'Qualidade máxima', it: 'Qualità massima' }
+        };
+        Object.keys(tierLabel).forEach(k => {
+            document.querySelectorAll('.model-badge.badge-' + k).forEach(b => { b.textContent = tierLabel[k][L] || tierLabel[k].en; });
+        });
         const cur = CURRENCIES[selectedCurrency];
         const descMap = {
             haiku:  { en: 'Fast, good for simple text', ja: '\u9ad8\u901f\u3001\u30b7\u30f3\u30d7\u30eb\u306a\u30c6\u30ad\u30b9\u30c8\u5411\u304d', zh: '\u5feb\u901f\uff0c\u9069\u5408\u7c21\u55ae\u6587\u672c', es: 'R\u00e1pido, para texto simple', fr: 'Rapide, pour texte simple', de: 'Schnell, f\u00fcr einfachen Text', ko: '\ube60\ub984, \uac04\ub2e8\ud55c \ud14d\uc2a4\ud2b8\uc6a9', ar: '\u0633\u0631\u064a\u0639\u060c \u0644\u0644\u0646\u0635\u0648\u0635 \u0627\u0644\u0628\u0633\u064a\u0637\u0629', pt: 'R\u00e1pido, para texto simples', it: 'Veloce, ideale per testo semplice' },
@@ -2565,8 +2574,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <!-- JSZip: lets us crack open .docx (which is a ZIP) to read the text inside -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="../js/config.js?v=202612051921"></script>
-    <script src="../js/i18n.js?v=202612051921"></script>
-    <script src="../js/navbar.js?v=202612051921"></script>
+    <script src="../js/config.js?v=202612052026"></script>
+    <script src="../js/i18n.js?v=202612052026"></script>
+    <script src="../js/navbar.js?v=202612052026"></script>
 </body>
 </html>
