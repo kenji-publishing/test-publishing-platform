@@ -235,7 +235,7 @@ async function notifyTranslationRequest(translatorId, workTitle, sourceLanguage,
         type: NotificationTypes.TRANSLATION_REQUEST,
         title: '新しい翻訳依頼',
         message: `「${workTitle}」の${sourceName}→${targetName}翻訳依頼が届きました。`,
-        actionUrl: requestId ? `/pages/translators/request-detail.html?id=${requestId}` : '/pages/translators/requests.html',
+        actionUrl: '/pages/dashboard.html',
         metadata: { workTitle, sourceLanguage, targetLanguage, requestId }
     });
 }
@@ -278,7 +278,7 @@ async function notifyFeedback(authorId, workTitle, rating, feedbackPreview = '',
         type: NotificationTypes.FEEDBACK,
         title: '新しい読者フィードバック',
         message: `「${workTitle}」に${stars}の評価が付きました${preview}`,
-        actionUrl: workId ? `/pages/feedback/work-feedback.html?id=${workId}` : '/pages/feedback/my-feedback.html',
+        actionUrl: '/pages/feedback/index.html',
         metadata: { workTitle, rating, feedbackPreview, workId }
     });
 }
@@ -295,7 +295,7 @@ async function notifyTicketReply(userId, ticketSubject, ticketId) {
         type: NotificationTypes.TICKET_REPLY,
         title: 'サポートからの返信',
         message: `「${ticketSubject}」に返信がありました。`,
-        actionUrl: `/pages/support/ticket-detail.html?id=${ticketId}`,
+        actionUrl: `/pages/support/tickets.html`,
         metadata: { ticketSubject, ticketId }
     });
 }

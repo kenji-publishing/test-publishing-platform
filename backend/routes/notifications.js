@@ -584,7 +584,7 @@ router.post('/demo/generate-all', authenticate, async (req, res) => {
         type: 'translation_request',
         title: '📤 新しい翻訳依頼',
         message: `「Summer Memories」の日本語→スペイン語翻訳依頼が届きました。`,
-        actionUrl: '/pages/translators/requests.html',
+        actionUrl: '/pages/dashboard.html',
         metadata: { source: 'ja', target: 'es', work_title: 'Summer Memories' }
       },
       {
@@ -598,7 +598,7 @@ router.post('/demo/generate-all', authenticate, async (req, res) => {
         type: 'feedback',
         title: '⭐ 読者フィードバック',
         message: `「Tokyo Days」に⭐⭐⭐⭐⭐の評価がつきました: "感動しました！"`,
-        actionUrl: '/pages/feedback/author.html',
+        actionUrl: '/pages/feedback/index.html',
         metadata: { rating: 5, work_title: 'Tokyo Days' }
       },
       {
@@ -802,7 +802,7 @@ router.post('/welcome', authenticate, async (req, res) => {
       notificationType: 'system',
       title: 'AuctLectへようこそ！ 🎉',
       message: `${userName}さん、アカウントの作成が完了しました。作品をアップロードして世界中の読者に届けましょう！`,
-      actionUrl: '/pages/upload-work.html'
+      actionUrl: '/pages/upload.html'
     });
 
     // Send welcome email (if templates exist)
@@ -993,7 +993,7 @@ router.post('/test', authenticate, async (req, res) => {
       feedback: {
         title: 'テスト: 読者フィードバック ⭐',
         message: `「サンプル作品」に★5の評価がつきました！`,
-        actionUrl: '/pages/feedback/author.html',
+        actionUrl: '/pages/feedback/index.html',
         metadata: { rating: 5, work_title: 'サンプル作品' }
       },
       system: {

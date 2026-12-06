@@ -536,7 +536,7 @@ ${emailHeader}
   </div>
   
   <p style="text-align: center; margin: 30px 0;">
-    <a href="${BASE_URL}/pages/admin/support.html" style="background: #dc3545; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">管理画面で確認</a>
+    <a href="${BASE_URL}/pages/admin/inquiries.html" style="background: #dc3545; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">管理画面で確認</a>
   </p>
 ${emailFooter}
     `
