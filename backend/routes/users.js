@@ -467,6 +467,79 @@ router.get('/purchases/:purchaseId/receipt', authenticate, async (req, res) => {
 });
 
 /**
+ * POST /api/users/data-deletion-request
+ * 個人データの削除依頼（アカウントは残す）。自動では消さず、運営（info@auctlect.com）に届けて
+ * 人が30日以内に対応する。運営に届かなかったときは「受け付けた」と返さない
+ * （以前はこの受け口が無く、依頼がどこにも届かないのに画面だけ「受け付けました」と出ることがあった）。
+ */
+const DATA_DELETION_REASONS = ['no-longer-needed', 'privacy-concern', 'data-accuracy', 'other'];
+const dataDeletionLastSent = new Map(); // userId -> 時刻。連打で運営の受信箱が埋まらないように（再起動で消えてよい）
+router.post('/data-deletion-request', authenticate, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const last = dataDeletionLastSent.get(userId);
+    if (last && Date.now() - last < 10 * 60 * 1000) {
+      // 直前に同じ依頼が届いている。二重に送らず、受け付け済みとして返す
+      return res.json({ success: true, alreadyReceived: true });
+    }
+
+    const u = (await db.query(
+      'SELECT email, first_name, last_name FROM users WHERE user_id = $1', [userId]
+    )).rows[0];
+    if (!u) return res.status(404).json({ error: 'User not found' });
+
+    const reason = DATA_DELETION_REASONS.includes(req.body && req.body.reason) ? req.body.reason : '(none)';
+    const now = new Date();
+    const due = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const ymd = d => d.toISOString().slice(0, 10);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const lines = [
+      '利用者から「個人データの削除」の依頼が届きました（アカウントは残す依頼です）。',
+      `対応期限: ${ymd(due)}（受付 ${ymd(now)} から30日）`,
+      '',
+      `ユーザーID: ${userId}`,
+      `メール: ${u.email}`,
+      `名前: ${u.first_name || ''} ${u.last_name || ''}`,
+      `理由: ${reason}`,
+      '',
+      '対象: 氏名・住所・連絡先、閲覧・検索の履歴、Cookie関連、分析・トラッキングのデータ。',
+      '残すもの: アカウント、購入した作品、投稿したコンテンツ。税務上の保存義務がある記録。',
+      '対応が済んだら、本人にメールで知らせてください。'
+    ];
+    const sent = await sendEmail(
+      'info@auctlect.com',
+      `【要対応・期限 ${ymd(due)}】個人データ削除の依頼`,
+      lines.join('\n'),
+      `<div style="font-family: sans-serif;">${lines.map(l => l ? `<p style="margin:4px 0;">${esc(l)}</p>` : '<br>').join('')}</div>`
+    );
+    if (!sent.success) {
+      return res.status(502).json({ success: false, error: 'Could not deliver the request. Please try again later or email info@auctlect.com.' });
+    }
+    dataDeletionLastSent.set(userId, Date.now());
+
+    // 本人への控え（届かなくても依頼自体は運営に届いている）
+    sendEmail(
+      u.email,
+      '個人データ削除のご依頼を受け付けました / We received your data deletion request - AuctLect',
+      `${u.first_name || 'お客'}様\n\n個人データ削除のご依頼を受け付けました。${ymd(due)} までに対応し、完了しましたらメールでお知らせします。\nアカウント、購入した作品、投稿したコンテンツは残ります。\n心当たりがない場合は info@auctlect.com までご連絡ください。\n\n---\nWe received your request to delete your personal data. We will complete it by ${ymd(due)} and email you when it is done.\nYour account, purchased works and published content are kept.\nIf this was not you, contact info@auctlect.com.\n\nAuctLect`,
+      `<div style="font-family: sans-serif; max-width: 600px;">
+         <p>${esc(u.first_name || 'お客')}様</p>
+         <p>個人データ削除のご依頼を受け付けました。<strong>${ymd(due)}</strong> までに対応し、完了しましたらメールでお知らせします。<br>アカウント、購入した作品、投稿したコンテンツは残ります。</p>
+         <p style="color:#666;">心当たりがない場合は info@auctlect.com までご連絡ください。</p>
+         <hr>
+         <p>We received your request to delete your personal data. We will complete it by <strong>${ymd(due)}</strong> and email you when it is done. Your account, purchased works and published content are kept.</p>
+         <p style="color:#666;">If this was not you, contact info@auctlect.com.</p>
+       </div>`
+    ).catch(() => {});
+
+    console.log(`Data deletion request: user=${userId}, reason=${reason}, due=${ymd(due)}`);
+    res.json({ success: true, dueDate: ymd(due) });
+  } catch (error) {
+    res.status(500).json({ error: require('../utils/internalError')(error) });
+  }
+});
+
+/**
  * POST /api/users/delete-request
  * Request account deletion (sends confirmation email)
  */
