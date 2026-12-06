@@ -1024,10 +1024,11 @@ router.get('/:workId/full', authenticate, async (req, res) => {
         const userId = req.user.userId;
 
         // 公開停止（著者の退会=archived、規約違反の差し止め=suspended）でも、
-        // **すでに購入した人は読めるままにする**（買った本を取り上げないため）。
-        // 完全削除(deleted)だけは誰も読めない
+        // 著者が削除した作品（deleted）でも、**すでに購入した人は読めるままにする**
+        // （買った本を取り上げないため。2026-12-06 までは deleted だけ誰も読めなかった）。
+        // 削除した作品は、購入者以外には著者本人を含めて存在しない扱い
         const result = await db.query(
-            `SELECT * FROM works WHERE work_id = $1 AND status <> 'deleted'`,
+            `SELECT * FROM works WHERE work_id = $1`,
             [req.params.workId]
         );
 
@@ -1036,9 +1037,10 @@ router.get('/:workId/full', authenticate, async (req, res) => {
         }
 
         const work = result.rows[0];
+        const isDeleted = work.status === 'deleted';
 
         // Check if user is author
-        if (work.author_id === userId) {
+        if (work.author_id === userId && !isDeleted) {
             return res.json({
                 success: true,
                 work,
@@ -1116,18 +1118,20 @@ async function checkPageReadAccess(workId, userId, role) {
                 COALESCE(NULLIF(w.author_name, ''), u.pen_name, u.first_name || ' ' || u.last_name) AS author_name
          FROM works w
          LEFT JOIN users u ON u.user_id = w.author_id
-         WHERE w.work_id = $1 AND w.status != 'deleted'`,
+         WHERE w.work_id = $1`,
         [workId]
     );
     const work = result.rows[0];
     if (!work) return { error: 404 };
-    if (work.author_id === userId) return { access: 'author', work };
-    if (role === 'admin') return { access: 'admin', work };
+    // 著者が削除した作品は、購入済みの読者だけが読める（著者本人・管理者にも出さない）
+    const isDeleted = work.status === 'deleted';
+    if (work.author_id === userId && !isDeleted) return { access: 'author', work };
+    if (role === 'admin' && !isDeleted) return { access: 'admin', work };
     // 無料で読めるのは公開中の間だけ
     if (work.status === 'published' && (work.is_free || work.price === 0 || work.price === null)) {
         return { access: 'free', work };
     }
-    // 購入済みなら公開停止後（archived/suspended）でも読める（/fullと同じ規則）
+    // 購入済みなら公開停止後（archived/suspended）でも、削除後（deleted）でも読める（/fullと同じ規則）
     const purchased = await db.query(
         `SELECT 1 FROM purchases WHERE user_id = $1 AND work_id = $2 AND payment_status = 'completed'`,
         [userId, workId]
