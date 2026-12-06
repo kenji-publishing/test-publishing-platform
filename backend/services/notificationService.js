@@ -295,7 +295,7 @@ async function notifyTicketReply(userId, ticketSubject, ticketId) {
         type: NotificationTypes.TICKET_REPLY,
         title: 'サポートからの返信',
         message: `「${ticketSubject}」に返信がありました。`,
-        actionUrl: `/pages/support/tickets.html`,
+        actionUrl: `/pages/support/contact.html`,
         metadata: { ticketSubject, ticketId }
     });
 }

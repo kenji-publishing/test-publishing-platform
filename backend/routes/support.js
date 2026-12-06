@@ -58,6 +58,19 @@ function requireAdmin(req, res, next) {
 }
 
 /**
+ * チケット機能は閉じてある（2026-12-06）。
+ * この機能はセッション前提で書かれていて、今のログイン方式（Bearerトークン）では必ず401になり、
+ * 画面（support/tickets.html）は見本のチケットを本物のように出していた。
+ * さらに POST /tickets はログイン不要で、指定されたアドレスへ受付メールを送れてしまった
+ * （だれでも AuctLect の名前で他人にメールを送らせることができた）。
+ * 本物の問い合わせは /api/inquiries（routes/inquiries.js）。復活させるなら middleware/auth.js の
+ * authenticate に書き直してから。FAQ（/faq...）はこのまま使っている。
+ */
+router.use(['/tickets', '/admin/tickets'], (req, res) => {
+    res.status(410).json({ success: false, error: 'The ticket system is closed. Please use the contact form.' });
+});
+
+/**
  * メール送信ログを記録
  */
 async function logEmail(recipientEmail, recipientUserId, emailType, subject, ticketId, status, errorMessage = null) {

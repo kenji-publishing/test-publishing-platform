@@ -605,7 +605,7 @@ router.post('/demo/generate-all', authenticate, async (req, res) => {
         type: 'ticket_reply',
         title: '🎧 サポートから返信',
         message: `お問い合わせ「支払い方法について」にサポートチームから返信がありました。`,
-        actionUrl: '/pages/support/tickets.html',
+        actionUrl: '/pages/support/contact.html',
         metadata: { ticket_subject: '支払い方法について' }
       },
       {
@@ -1005,7 +1005,7 @@ router.post('/test', authenticate, async (req, res) => {
       ticket_reply: {
         title: 'テスト: サポートから返信',
         message: `お問い合わせ #12345 にサポートチームから返信がありました。`,
-        actionUrl: '/pages/support/tickets.html',
+        actionUrl: '/pages/support/contact.html',
         metadata: { ticket_id: '12345' }
       },
       account: {

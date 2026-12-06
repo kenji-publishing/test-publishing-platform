@@ -264,7 +264,7 @@ ${userName || 'お客'} 様
 サポートチームより順次対応いたします。
 回答まで数営業日いただく場合がございます。
 
-チケットの状況確認: ${BASE_URL}/pages/support/tickets.html
+チケットの状況確認: ${BASE_URL}/pages/support/contact.html
 
 ※ このメールに直接返信いただいても対応できません。
   追加のご質問はチケット画面からお願いします。
@@ -286,7 +286,7 @@ ${emailHeader}
   <p>サポートチームより順次対応いたします。<br>回答まで数営業日いただく場合がございます。</p>
   
   <p style="text-align: center; margin: 30px 0;">
-    <a href="${BASE_URL}/pages/support/tickets.html" style="background: #4a90d9; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">チケットを確認</a>
+    <a href="${BASE_URL}/pages/support/contact.html" style="background: #4a90d9; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">チケットを確認</a>
   </p>
   
   <p style="font-size: 13px; color: #6c757d; background: #f8f9fa; padding: 15px; border-radius: 5px;">
@@ -329,7 +329,7 @@ ${faqListText}
 サポートチームより順次対応いたします。
 回答まで数営業日いただく場合がございます。
 
-チケットの状況確認: ${BASE_URL}/pages/support/tickets.html
+チケットの状況確認: ${BASE_URL}/pages/support/contact.html
 
 AuctLect サポートチーム
       `,
@@ -356,7 +356,7 @@ ${emailHeader}
   <p>サポートチームより順次対応いたします。<br>回答まで数営業日いただく場合がございます。</p>
   
   <p style="text-align: center; margin: 30px 0;">
-    <a href="${BASE_URL}/pages/support/tickets.html" style="background: #4a90d9; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">チケットを確認</a>
+    <a href="${BASE_URL}/pages/support/contact.html" style="background: #4a90d9; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">チケットを確認</a>
   </p>
 ${emailFooter}
       `
@@ -381,7 +381,7 @@ ${replyPreview}...
 
 全文を確認するには下記リンクからチケットを開いてください。
 
-チケットを確認: ${BASE_URL}/pages/support/tickets.html
+チケットを確認: ${BASE_URL}/pages/support/contact.html
 
 AuctLect サポートチーム
     `,
@@ -402,7 +402,7 @@ ${emailHeader}
   </div>
   
   <p style="text-align: center; margin: 30px 0;">
-    <a href="${BASE_URL}/pages/support/tickets.html" style="background: #28a745; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">全文を確認</a>
+    <a href="${BASE_URL}/pages/support/contact.html" style="background: #28a745; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">全文を確認</a>
   </p>
 ${emailFooter}
     `
@@ -425,7 +425,7 @@ ${userName || 'お客'} 様
 ご満足いただけましたでしょうか？
 今後のサービス向上のため、ぜひ評価をお願いいたします。
 
-評価する: ${BASE_URL}/pages/support/tickets.html
+評価する: ${BASE_URL}/pages/support/contact.html
 
 ご利用ありがとうございました。
 
@@ -452,7 +452,7 @@ ${emailHeader}
   </div>
   
   <p style="text-align: center; margin: 30px 0;">
-    <a href="${BASE_URL}/pages/support/tickets.html" style="background: #ffc107; color: #333; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">評価する</a>
+    <a href="${BASE_URL}/pages/support/contact.html" style="background: #ffc107; color: #333; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">評価する</a>
   </p>
   
   <p>ご利用ありがとうございました。</p>
