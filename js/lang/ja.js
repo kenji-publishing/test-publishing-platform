@@ -679,7 +679,7 @@ window.translations.ja = {
             deleteList3: 'すでに確定した収益は、ご登録の口座へ通常どおりお支払いします',
             deleteList4: '翻訳者・編集者と共同制作した作品は、同意書の定めにより販売と収益配分を継続します（あなたの取り分もご登録の口座へお支払いします）',
             deleteList5: 'ログインできなくなり、メールアドレスはアカウントから削除されます',
-            typeConfirm: '確認のため「アカウントを削除」と入力：',
+            typeConfirm: '確認のため「アカウントを削除する」と入力：',
             confirmText: 'アカウントを削除する',
             permanentDelete: '完全に削除',
             newBackupCodes: '新しいバックアップコード',
