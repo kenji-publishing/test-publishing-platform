@@ -1658,6 +1658,24 @@ router.delete('/:workId', authenticate, async (req, res) => {
             return res.status(403).json({ error: 'Not authorized to delete this work' });
         }
 
+        // 翻訳者・編集者が参加している作品は、著者だけの判断ではすぐに消せない（規約 第4.3条）。
+        //   翻訳者が訳した翻訳版 … 翻訳者の同意があるときだけ
+        //   編集者が参加した作品 … 編集者の同意があるとき、または公開から1年後に30日前の通知
+        // 同意や通知の確認は運営が手で行う（まだ仕組みを作っていない）ので、ここでは止めて案内だけ返す。
+        // 以前は確認なしで消せて、相手の取り分が黙って止まった
+        const collaborators = await db.query(
+            `SELECT DISTINCT role FROM work_collaborators
+             WHERE work_id = $1 AND status = 'active' AND user_id <> $2`,
+            [req.params.workId, req.user.userId]
+        );
+        if (collaborators.rows.length > 0) {
+            return res.status(409).json({
+                code: 'HAS_COLLABORATORS',
+                roles: collaborators.rows.map(r => r.role),
+                error: 'This work has a translator or editor, so it cannot be deleted right away. Please contact us through the contact form.'
+            });
+        }
+
         // Soft delete (change status to deleted)
         await db.query(
             `UPDATE works SET status = 'deleted', updated_at = CURRENT_TIMESTAMP WHERE work_id = $1`,

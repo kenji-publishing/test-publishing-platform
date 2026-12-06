@@ -4,19 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612061411">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612061446">
     <title>My Works - AuctLect</title>
-    <script src="../js/config.js?v=202612061411"></script><!-- window.API_ORIGIN（ローカル開発時はlocalhost:3000へ向ける） -->
+    <script src="../js/config.js?v=202612061446"></script><!-- window.API_ORIGIN（ローカル開発時はlocalhost:3000へ向ける） -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../css/variables.css?v=202612061411" rel="stylesheet">
-    <link href="../css/style-new.css?v=202612061411" rel="stylesheet">
-    <link href="../css/components.css?v=202612061411" rel="stylesheet">
-    <link href="../css/mobile-fixes.css?v=202612061411" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612061411" rel="stylesheet">
+    <link href="../css/variables.css?v=202612061446" rel="stylesheet">
+    <link href="../css/style-new.css?v=202612061446" rel="stylesheet">
+    <link href="../css/components.css?v=202612061446" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202612061446" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612061446" rel="stylesheet">
     <style>
         /* ========== My Works Page Specific Styles ========== */
         .myworks-container { padding: var(--spacing-xl) 0; min-height: 60vh; }
@@ -397,9 +397,9 @@
     <div id="footer-container"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612061411"></script>
-    <script src="../js/lang/it.js?v=202612061411"></script>
-    <script src="../js/navbar.js?v=202612061411"></script>
+    <script src="../js/i18n.js?v=202612061446"></script>
+    <script src="../js/lang/it.js?v=202612061446"></script>
+    <script src="../js/navbar.js?v=202612061446"></script>
 
     <!-- ========== My Works Page Script ========== -->
     <script>
@@ -706,6 +706,28 @@
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 var data = await resp.json();
+                if (resp.status === 409 && data.code === 'HAS_COLLABORATORS') {
+                    // 翻訳者・編集者が参加している作品（規約 第4.3条）。運営が同意・通知を確かめてから削除する
+                    alert(getL({
+                        en: [
+                            'This work has a translator or editor, so it cannot be deleted right away.',
+                            '',
+                            '- A translation made by a translator can be deleted only with the translator’s consent.',
+                            '- A work with an editor can be deleted with the editor’s consent, or after one year from publication with 30 days’ notice.',
+                            '',
+                            'Please contact us through the contact form (Support > Contact).'
+                        ].join(String.fromCharCode(10)),
+                        ja: [
+                            'この作品には翻訳者または編集者が参加しているため、すぐには削除できません。',
+                            '',
+                            '・翻訳者が訳した翻訳版は、翻訳者の同意がある場合に限り削除できます。',
+                            '・編集者が参加した作品は、編集者の同意がある場合、または公開から1年が過ぎていて30日前に通知した場合に削除できます。',
+                            '',
+                            'お問い合わせフォーム（サポート＞お問い合わせ）からご連絡ください。'
+                        ].join(String.fromCharCode(10))
+                    }));
+                    return;
+                }
                 if (!resp.ok) {
                     throw new Error(data.error || ('HTTP ' + resp.status));
                 }
