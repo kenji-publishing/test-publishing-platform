@@ -333,6 +333,13 @@ const digitsOnly = (s, len) => {
     const m = String(s || '').replace(/[^0-9]/g, '');
     return len ? (m.length === len ? m : '') : m;
 };
+// 「三菱UFJ銀行 0005」「渋谷支店 135」のように名前と一緒に書かれたコードを取り出す。
+// 数字を全部つなぐと「七十七銀行 77 0125」のような名前の数字が混ざるので、桁数の合う塊だけを取る
+const codeGroup = (s, len) => {
+    const half = String(s || '').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    const m = half.match(new RegExp(`(?:^|[^0-9])([0-9]{${len}})(?![0-9])`));
+    return m ? m[1] : '';
+};
 
 /**
  * GET /api/payouts/runs/:runId/wise.csv
@@ -375,8 +382,8 @@ router.get('/runs/:runId/wise.csv', async (req, res) => {
                 cur === 'GBP' ? digitsOnly(d.branch_info, 6) : '',
                 cur === 'USD' ? digitsOnly(d.extra_info, 9) : '',
                 wiseAccountType(d.account_type),
-                cur === 'JPY' ? digitsOnly(d.bank_name) : '',
-                cur === 'JPY' ? digitsOnly(d.branch_info) : '',
+                cur === 'JPY' ? codeGroup(d.bank_name, 4) : '',
+                cur === 'JPY' ? codeGroup(d.branch_info, 3) : '',
                 d.beneficiary_address || '',
                 '', '',
                 countryCode(d.bank_country)

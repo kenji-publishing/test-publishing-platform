@@ -287,6 +287,15 @@ router.put('/payout-details', authenticate, async (req, res) => {
     if (!/^[A-Z]{3}$/.test(currency)) {
       return res.status(400).json({ error: 'Invalid currency code' });
     }
+    // 日本円の口座は、銀行コード4桁・支店コード3桁・口座種別が無いとWiseで送れない
+    // （名前だけ書かれると、送金ファイルのその列が空になる）。画面でも同じ確認をしている
+    if (currency === 'JPY') {
+      const half = (v) => String(v || '').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+      const group = (v, len) => new RegExp(`(^|[^0-9])[0-9]{${len}}([^0-9]|$)`).test(half(v));
+      if (!group(bank_name, 4)) return res.status(400).json({ error: 'bank_name must include the 4-digit bank code' });
+      if (!group(branch_info, 3)) return res.status(400).json({ error: 'branch_info must include the 3-digit branch code' });
+      if (!account_type) return res.status(400).json({ error: 'account_type is required for JPY accounts' });
+    }
     const clip = (v, n) => {
       if (v == null) return null;
       const s = String(v).trim();
