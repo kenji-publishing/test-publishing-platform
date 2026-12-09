@@ -322,12 +322,27 @@ function countryCode(text) {
     if (!text) return '';
     return COUNTRY_CODES[String(text).trim().toLowerCase()] || '';
 }
-// 口座種別 → Wise表記
-function wiseAccountType(t) {
+// 口座種別 → Wise表記。日本円だけ呼び名が違う（普通=CURRENT・貯蓄=SAVINGS・当座=CHECKING）。
+// 2026-12-09 にWiseの「銀行口座宛送金テンプレート」の実物で確認（JPYの見本が CURRENT、USDが CHECKING）
+function wiseAccountType(t, cur) {
     if (!t) return '';
+    if (cur === 'JPY') {
+        if (t === '普通') return 'CURRENT';
+        if (t === '貯蓄' || t === 'Savings') return 'SAVINGS';
+        if (t === '当座' || t === 'Checking') return 'CHECKING';
+        return '';
+    }
     if (t === '当座' || t === 'Checking') return 'CHECKING';
     if (t === '普通' || t === '貯蓄' || t === 'Savings') return 'SAVINGS';
     return '';
+}
+// 米国の住所「1 City Road, Springfield, IL 62704」を 番地・市・州・郵便番号 に分ける。
+// 分けられない書き方なら全部を番地の欄に入れる（Wiseの確認画面で直せる）
+function splitUsAddress(text) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    const m = t.match(/^(.+?),\s*([^,]+?),?\s+([A-Za-z]{2})[ ,]+([0-9]{5}(?:-[0-9]{4})?)(?:,?\s*(?:USA?|United States.*))?$/i);
+    if (!m) return { line: t, city: '', state: '', post: '' };
+    return { line: m[1].trim(), city: m[2].trim(), state: m[3].toUpperCase(), post: m[4] };
 }
 const digitsOnly = (s, len) => {
     const m = String(s || '').replace(/[^0-9]/g, '');
@@ -344,8 +359,10 @@ const codeGroup = (s, len) => {
 /**
  * GET /api/payouts/runs/:runId/wise.csv
  * Wiseの一括支払い（batch payments）向けCSV。
- * 注意: Wiseのテンプレート列は通貨構成で変わるため、初回アップロードで列名エラーが
- * 出た場合はWise側のテンプレートに合わせてこの関数を調整する
+ * 見出しは、Wiseの一括送金→テンプレートを選択→「銀行口座へ送金する」で
+ * GBPから EUR・JPY・USD・GBP あてを選んで落とした実物（2026-12-09）と同じ並び。
+ * 列は選んだ通貨で変わる。ほかの通貨（AED・SAR・BRL・KRW など）へ払うときは、
+ * その通貨を足したテンプレートを落として列を見比べること（swiftCode・cpf などが増える）
  */
 router.get('/runs/:runId/wise.csv', async (req, res) => {
     try {
@@ -357,42 +374,50 @@ router.get('/runs/:runId/wise.csv', async (req, res) => {
         )).rows;
 
         const period = String(run.period_end).slice(0, 7);
-        const header = ['name', 'recipientEmail', 'paymentReference', 'receiverType',
+        const header = ['name', 'recipientEmail', 'paymentReference', 'referenceNumber', 'receiverType',
             'amountCurrency', 'amount', 'sourceCurrency', 'targetCurrency',
-            'IBAN', 'accountNumber', 'sortCode', 'abartn', 'accountType', 'bankCode', 'branchCode',
-            'address.firstLine', 'address.city', 'address.postCode', 'address.country'];
+            'IBAN', 'bankCode', 'branchCode', 'accountType', 'accountNumber', 'type', 'abartn',
+            'addressCountryCode', 'addressFirstLine', 'addressCity', 'addressState', 'addressPostCode',
+            'sortCode'];
         const lines = [csvLine(header)];
 
         for (const it of items) {
             const d = decryptPayoutDetails(it.details_snapshot) || {};
             const cur = it.payout_currency;
-            const isIbanCur = ['EUR', 'AED', 'SAR', 'EGP'].includes(cur) || /^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/.test(String(d.account_number || '').replace(/\s/g, ''));
             const acct = String(d.account_number || '').replace(/\s/g, '');
+            const isIbanCur = ['EUR', 'AED', 'SAR', 'EGP'].includes(cur) || /^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/.test(acct);
+            const isUsd = cur === 'USD';
+            const addr = isUsd ? splitUsAddress(d.beneficiary_address) : null;
             lines.push(csvLine([
                 d.account_holder || d.name || '',
                 d.email || '',
                 'AuctLect ' + period,
+                '',                           // referenceNumber（任意）
                 'PERSON',
-                cur,                          // amountCurrency = targetCurrency（受取額固定）
+                'target',                     // 金額は「相手が受け取る額」。通貨コードではなく source / target と書く
                 it.net_amount,
                 'GBP',                        // 資金はGBP残高から
                 cur,
                 isIbanCur ? acct : '',
-                isIbanCur ? '' : acct,
-                cur === 'GBP' ? digitsOnly(d.branch_info, 6) : '',
-                cur === 'USD' ? digitsOnly(d.extra_info, 9) : '',
-                wiseAccountType(d.account_type),
                 cur === 'JPY' ? codeGroup(d.bank_name, 4) : '',
                 cur === 'JPY' ? codeGroup(d.branch_info, 3) : '',
-                d.beneficiary_address || '',
-                '', '',
-                countryCode(d.bank_country)
+                (cur === 'JPY' || isUsd) ? wiseAccountType(d.account_type, cur) : '',
+                isIbanCur ? '' : acct,
+                isUsd ? 'Aba' : '',
+                isUsd ? digitsOnly(d.extra_info, 9) : '',
+                isUsd ? (countryCode(d.bank_country) || 'US') : '',
+                isUsd ? addr.line : '',
+                isUsd ? addr.city : '',
+                isUsd ? addr.state : '',
+                isUsd ? addr.post : '',
+                cur === 'GBP' ? digitsOnly(d.branch_info, 6) : ''
             ]));
         }
 
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
         res.setHeader('Content-Disposition', `attachment; filename="wise-batch-${period}.csv"`);
-        res.send('﻿' + lines.join('\n'));
+        // Wiseの実物には先頭の目印（BOM）が無い。付けると最初の見出しが name と読まれないおそれがある
+        res.send(lines.join('\n'));
     } catch (error) {
         console.error('Wise CSV error:', error);
         res.status(500).json({ error: require('../utils/internalError')(error) });
