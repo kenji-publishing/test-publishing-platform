@@ -282,7 +282,7 @@ Rules:
 - The text is one part of a longer manuscript; it may start or end mid-scene. Translate it as-is without adding introductions or conclusions.
 - Keep the original paragraph breaks. The input is numbered line by line; answer with the same numbers, one line each, so the paragraphs stay where the author put them.
 - Keep proper nouns consistent throughout.
-- Punctuate the way ${tgtName} punctuates, and keep it the same from the first line to the last. Quotation marks especially: carry the meaning of the source's marks across, not the marks themselves — Japanese 「」 and 『』 become whatever ${tgtName} uses for speech and for a quote inside a quote.${QUOTE_STYLE[targetLang] ? ' ' + QUOTE_STYLE[targetLang] : ''}
+- Punctuate the way ${tgtName} punctuates, and keep it the same from the first line to the last. Quotation marks especially: carry the meaning of the source's marks across, not the marks themselves — Japanese 「」 and 『』 become whatever ${tgtName} uses for speech and for a quote inside a quote. A dash that opens a line of dialogue in the source (—, – or --, as Italian, Spanish, Portuguese and French novels often write speech) is a speech mark as well, not a dash to copy: render every such line with ${tgtName}'s own speech marks, closing them where the narration resumes.${QUOTE_STYLE[targetLang] ? ' ' + QUOTE_STYLE[targetLang] : ''}
 - Lines that are markup markers — like [[img src="..." w="..." align="..."]], [[table]] or [[/table]] — must be copied to the output EXACTLY as-is, unchanged and in the same position. Inside a [[table]] block, translate the cell text but keep the " | " separators and the line structure.
 - Respond with ONLY the ${tgtName} translation — no preamble, no explanations, no markdown fences.
 
