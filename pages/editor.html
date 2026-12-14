@@ -2,10 +2,10 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612091724">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612141815">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612091724">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612141815">
     <title data-i18n="editor.pageTitle">Editor - AuctLect</title>
 
     <!-- Google Fonts -->
@@ -20,11 +20,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Platform CSS -->
-    <link href="../css/variables.css?v=202612091724" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style-new.css?v=202612091724">
-    <link href="../css/components.css?v=202612091724" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612091724" rel="stylesheet">
-    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612091724">
+    <link href="../css/variables.css?v=202612141815" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style-new.css?v=202612141815">
+    <link href="../css/components.css?v=202612141815" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612141815" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612141815">
 
     <style>
         /* ========== Mobile Language Selector ========== */
@@ -159,7 +159,11 @@
         .save-status i { margin-right: 4px; }
         .save-status.saved { color: #28a745; }
         .save-status.saving { color: #ffc107; }
-        .save-status.error { color: #dc3545; }
+        .save-status.error { color: #dc3545; white-space: normal; }
+        .editor-notice { padding: 0.6rem 1rem; font-size: 0.9rem; border-bottom: 1px solid #dee2e6; background: #f8f9fa; color: #495057; }
+        .editor-notice.guest, .editor-notice.warn { background: #fff3cd; border-color: #ffe08a; color: #7a5b00; }
+        .editor-notice.ok { background: #e8f5e9; border-color: #c8e6c9; color: #1b5e20; }
+        .editor-notice a { color: inherit; font-weight: 600; text-decoration: underline; }
 
         .editor-main { display: flex; flex: 1; max-width: 100%; overflow: hidden; }
         .editor-content-area { flex: 1; padding: 2rem; max-width: 100%; min-width: 0; }
@@ -233,13 +237,19 @@
     <div class="secondary-toolbar" id="secondaryToolbar">
         <input type="text" class="title-input" id="workTitle" placeholder="Untitled" value="">
         <span class="save-status saved" id="saveStatus">
-            <i class="fas fa-check-circle"></i> <span id="saveStatusText" data-i18n="editor.saved">Saved</span>
+            <i class="fas fa-check-circle"></i> <span id="saveStatusText">Saved</span>
         </span>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary btn-sm" onclick="newDraft()" id="btnNew"><i class="fas fa-file me-1"></i><span id="btnNewText">New</span></button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="goDrafts()" id="btnDrafts"><i class="fas fa-folder-open me-1"></i><span id="btnDraftsText">My drafts</span></button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="sendToAiEditor()" id="btnAiEdit"><i class="fas fa-spell-check me-1"></i><span id="btnAiEditText">AI proofreading</span></button>
             <button class="btn btn-outline-secondary btn-sm" onclick="doExportTXT()" id="btnExport"><i class="fas fa-file-export me-1"></i><span data-i18n="editor.exportBtn">Export</span></button>
             <button class="btn btn-primary-custom btn-sm" onclick="doPublish()" id="btnPublish"><i class="fas fa-paper-plane me-1"></i><span data-i18n="editor.publishBtn">Publish</span></button>
         </div>
     </div>
+
+    <!-- お知らせ（未ログインの案内・AI校正からの取り込みなど） -->
+    <div class="editor-notice" id="editorNotice" style="display:none;"></div>
 
     <!-- ========== MAIN EDITOR AREA ========== -->
     <div class="editor-main">
@@ -262,20 +272,21 @@
 
     <!-- ========== EXTERNAL SCRIPTS ========== -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612091724"></script>
-    <script src="../js/navbar.js?v=202612091724"></script>
-    <script src="../js/lang/ja.js?v=202612091724"></script>
-    <script src="../js/lang/en.js?v=202612091724"></script>
-    <script src="../js/lang/zh.js?v=202612091724"></script>
-    <script src="../js/lang/zh-TW.js?v=202612091724"></script>
-    <script src="../js/lang/es.js?v=202612091724"></script>
-    <script src="../js/lang/fr.js?v=202612091724"></script>
-    <script src="../js/lang/de.js?v=202612091724"></script>
-    <script src="../js/lang/ko.js?v=202612091724"></script>
-    <script src="../js/lang/ar.js?v=202612091724"></script>
-    <script src="../js/lang/pt.js?v=202612091724"></script>
-    <script src="../js/lang/it.js?v=202612091724"></script>
-    <script src="../js/lang/editor-translations.js?v=202612091724"></script>
+    <script src="../js/config.js?v=202612141815"></script>
+    <script src="../js/i18n.js?v=202612141815"></script>
+    <script src="../js/navbar.js?v=202612141815"></script>
+    <script src="../js/lang/ja.js?v=202612141815"></script>
+    <script src="../js/lang/en.js?v=202612141815"></script>
+    <script src="../js/lang/zh.js?v=202612141815"></script>
+    <script src="../js/lang/zh-TW.js?v=202612141815"></script>
+    <script src="../js/lang/es.js?v=202612141815"></script>
+    <script src="../js/lang/fr.js?v=202612141815"></script>
+    <script src="../js/lang/de.js?v=202612141815"></script>
+    <script src="../js/lang/ko.js?v=202612141815"></script>
+    <script src="../js/lang/ar.js?v=202612141815"></script>
+    <script src="../js/lang/pt.js?v=202612141815"></script>
+    <script src="../js/lang/it.js?v=202612141815"></script>
+    <script src="../js/lang/editor-translations.js?v=202612141815"></script>
     
 
     <!-- ========== NAVBAR SCRIPT (Pattern C) ========== -->
@@ -364,50 +375,372 @@
         if (pc) pc.textContent = pages;
     }
 
-    /* Save status */
+    /* ========== 下書きの保存 ==========
+       ログイン中: アカウント（/api/drafts）に保存する。1人で複数の下書きを持てる。
+                   URLの ?draft=<id> が、いま開いている下書き。
+       未ログイン: これまでどおり、このブラウザの中に1つだけ保存する。
+       どちらの場合もブラウザの中に写しを置く（通信が切れても書いた分を失わないため）。
+       写しの dirty が true なら「まだアカウントに届いていない分がある」という意味で、
+       次に開いたときにそちらを優先して送り直す。 */
+    var T = {
+        savedAccount: { en: 'Saved to your account', ja: 'アカウントに保存済み', zh: '已保存到账户', 'zh-TW': '已儲存到帳戶', es: 'Guardado en tu cuenta', fr: 'Enregistré sur votre compte', de: 'Im Konto gespeichert', ko: '계정에 저장됨', ar: 'تم الحفظ في حسابك', pt: 'Salvo na sua conta', it: 'Salvato nel tuo account' },
+        savedLocal: { en: 'Saved in this browser only', ja: 'このブラウザにのみ保存', zh: '仅保存在此浏览器', 'zh-TW': '僅儲存在此瀏覽器', es: 'Guardado solo en este navegador', fr: 'Enregistré dans ce navigateur uniquement', de: 'Nur in diesem Browser gespeichert', ko: '이 브라우저에만 저장됨', ar: 'محفوظ في هذا المتصفح فقط', pt: 'Salvo apenas neste navegador', it: 'Salvato solo in questo browser' },
+        saving: { en: 'Saving...', ja: '保存中...', zh: '保存中...', 'zh-TW': '儲存中...', es: 'Guardando...', fr: 'Enregistrement...', de: 'Speichern...', ko: '저장 중...', ar: 'جارٍ الحفظ...', pt: 'Salvando...', it: 'Salvataggio in corso...' },
+        unsaved: { en: 'Unsaved', ja: '未保存', zh: '未保存', 'zh-TW': '未儲存', es: 'Sin guardar', fr: 'Non enregistré', de: 'Nicht gespeichert', ko: '저장되지 않음', ar: 'غير محفوظ', pt: 'Não salvo', it: 'Non salvato' },
+        saveFailed: { en: 'Could not reach your account (kept in this browser)', ja: 'アカウントに保存できませんでした（このブラウザには残っています）', zh: '无法保存到账户（已保留在此浏览器）', 'zh-TW': '無法儲存到帳戶（已保留在此瀏覽器）', es: 'No se pudo guardar en tu cuenta (se conserva en este navegador)', fr: 'Enregistrement sur le compte impossible (conservé dans ce navigateur)', de: 'Speichern im Konto fehlgeschlagen (in diesem Browser gesichert)', ko: '계정에 저장하지 못했습니다(이 브라우저에는 남아 있습니다)', ar: 'تعذّر الحفظ في حسابك (محفوظ في هذا المتصفح)', pt: 'Não foi possível salvar na conta (mantido neste navegador)', it: 'Impossibile salvare nell’account (conservato in questo browser)' },
+        limitReached: { en: 'You have reached the limit of {n} drafts. Delete one you no longer need.', ja: '下書きは{n}件までです。不要な下書きを削除してください。', zh: '草稿最多{n}份。请删除不需要的草稿。', 'zh-TW': '草稿最多{n}份。請刪除不需要的草稿。', es: 'Has alcanzado el límite de {n} borradores. Elimina alguno que no necesites.', fr: 'Limite de {n} brouillons atteinte. Supprimez-en un dont vous n’avez plus besoin.', de: 'Limit von {n} Entwürfen erreicht. Löschen Sie einen nicht mehr benötigten.', ko: '초안은 {n}개까지입니다. 필요 없는 초안을 삭제해 주세요.', ar: 'لقد بلغت الحد الأقصى وهو {n} مسودة. احذف مسودة لم تعد تحتاجها.', pt: 'Você atingiu o limite de {n} rascunhos. Exclua um que não precise mais.', it: 'Hai raggiunto il limite di {n} bozze. Eliminane una che non ti serve più.' },
+        tooLong: { en: 'This draft is too long to save. Please split it into two drafts.', ja: 'この下書きは長すぎて保存できません。2つの下書きに分けてください。', zh: '此草稿过长，无法保存。请分成两份草稿。', 'zh-TW': '此草稿過長，無法儲存。請分成兩份草稿。', es: 'Este borrador es demasiado largo para guardarlo. Divídelo en dos.', fr: 'Ce brouillon est trop long pour être enregistré. Divisez-le en deux.', de: 'Dieser Entwurf ist zu lang zum Speichern. Bitte teilen Sie ihn in zwei Entwürfe.', ko: '이 초안은 너무 길어 저장할 수 없습니다. 두 개로 나누어 주세요.', ar: 'هذه المسودة أطول من أن تُحفظ. يرجى تقسيمها إلى مسودتين.', pt: 'Este rascunho é longo demais para salvar. Divida-o em dois.', it: 'Questa bozza è troppo lunga per essere salvata. Dividila in due.' },
+        btnNew: { en: 'New', ja: '新規', zh: '新建', 'zh-TW': '新增', es: 'Nuevo', fr: 'Nouveau', de: 'Neu', ko: '새로 쓰기', ar: 'جديد', pt: 'Novo', it: 'Nuovo' },
+        btnDrafts: { en: 'My drafts', ja: '下書き一覧', zh: '草稿列表', 'zh-TW': '草稿列表', es: 'Mis borradores', fr: 'Mes brouillons', de: 'Meine Entwürfe', ko: '초안 목록', ar: 'مسوداتي', pt: 'Meus rascunhos', it: 'Le mie bozze' },
+        btnAiEdit: { en: 'AI proofreading', ja: 'AI校正', zh: 'AI校对', 'zh-TW': 'AI校對', es: 'Corrección con IA', fr: 'Relecture par IA', de: 'KI-Korrektorat', ko: 'AI 교정', ar: 'تدقيق بالذكاء الاصطناعي', pt: 'Revisão por IA', it: 'Correzione con IA' },
+        guestHint: { en: 'You are not logged in, so this draft is kept only in this browser.', ja: 'ログインしていないため、この下書きはこのブラウザの中にだけ保存されています。', zh: '您尚未登录，此草稿仅保存在此浏览器中。', 'zh-TW': '您尚未登入，此草稿僅儲存在此瀏覽器中。', es: 'No has iniciado sesión; este borrador solo se guarda en este navegador.', fr: 'Vous n’êtes pas connecté : ce brouillon n’est conservé que dans ce navigateur.', de: 'Sie sind nicht angemeldet; dieser Entwurf liegt nur in diesem Browser.', ko: '로그인하지 않아 이 초안은 이 브라우저에만 저장됩니다.', ar: 'لم تسجّل الدخول، لذا تُحفظ هذه المسودة في هذا المتصفح فقط.', pt: 'Você não está conectado; este rascunho fica apenas neste navegador.', it: 'Non hai effettuato l’accesso: questa bozza è conservata solo in questo browser.' },
+        guestLogin: { en: 'Log in to save it to your account', ja: 'ログインしてアカウントに保存する', zh: '登录以保存到账户', 'zh-TW': '登入以儲存到帳戶', es: 'Inicia sesión para guardarlo en tu cuenta', fr: 'Connectez-vous pour l’enregistrer sur votre compte', de: 'Anmelden, um im Konto zu speichern', ko: '로그인하여 계정에 저장', ar: 'سجّل الدخول لحفظها في حسابك', pt: 'Entre para salvar na sua conta', it: 'Accedi per salvarla nel tuo account' },
+        confirmNewGuest: { en: 'You are not logged in, so starting a new draft erases the current one. Continue?', ja: 'ログインしていないため、新しく書き始めると今の下書きは消えます。よろしいですか？', zh: '您尚未登录，新建草稿将清除当前草稿。要继续吗？', 'zh-TW': '您尚未登入，新增草稿將清除目前的草稿。要繼續嗎？', es: 'No has iniciado sesión; empezar uno nuevo borra el borrador actual. ¿Continuar?', fr: 'Vous n’êtes pas connecté : commencer un nouveau brouillon efface l’actuel. Continuer ?', de: 'Sie sind nicht angemeldet; ein neuer Entwurf löscht den aktuellen. Fortfahren?', ko: '로그인하지 않아 새로 쓰면 현재 초안이 지워집니다. 계속할까요?', ar: 'لم تسجّل الدخول، وبدء مسودة جديدة يمحو الحالية. هل تريد المتابعة؟', pt: 'Você não está conectado; começar um novo apaga o rascunho atual. Continuar?', it: 'Non hai effettuato l’accesso: iniziando una nuova bozza quella attuale verrà cancellata. Continuare?' },
+        importNotice: { en: 'The proofread text was opened as a new draft. Your original draft is still in “My drafts”. Headings and bold are not carried through proofreading.', ja: 'AI校正後の文章を、新しい下書きとして開きました。元の下書きは「下書き一覧」に残っています。見出しや太字は校正を通すと引き継がれません。', zh: '已将校对后的文本作为新草稿打开。原草稿仍保留在“草稿列表”中。标题和粗体不会经校对保留。', 'zh-TW': '已將校對後的文字作為新草稿開啟。原草稿仍保留在「草稿列表」中。標題和粗體不會經校對保留。', es: 'El texto corregido se abrió como un borrador nuevo. El original sigue en «Mis borradores». Los encabezados y la negrita no se conservan tras la corrección.', fr: 'Le texte relu a été ouvert comme nouveau brouillon. L’original reste dans « Mes brouillons ». Les titres et le gras ne sont pas conservés par la relecture.', de: 'Der korrigierte Text wurde als neuer Entwurf geöffnet. Das Original bleibt unter „Meine Entwürfe“. Überschriften und Fettdruck bleiben beim Korrektorat nicht erhalten.', ko: '교정된 글을 새 초안으로 열었습니다. 원래 초안은 “초안 목록”에 남아 있습니다. 제목과 굵은 글씨는 교정을 거치면 유지되지 않습니다.', ar: 'تم فتح النص المدقَّق كمسودة جديدة. مسودتك الأصلية ما زالت في «مسوداتي». العناوين والخط العريض لا تنتقل عبر التدقيق.', pt: 'O texto revisado foi aberto como um novo rascunho. O original continua em “Meus rascunhos”. Títulos e negrito não são mantidos na revisão.', it: 'Il testo corretto è stato aperto come nuova bozza. L’originale resta in “Le mie bozze”. Titoli e grassetto non vengono mantenuti dalla correzione.' },
+        notFound: { en: 'This draft was not found. It may have been deleted.', ja: 'この下書きは見つかりませんでした。削除された可能性があります。', zh: '未找到此草稿，可能已被删除。', 'zh-TW': '找不到此草稿，可能已被刪除。', es: 'No se encontró este borrador. Puede que se haya eliminado.', fr: 'Ce brouillon est introuvable. Il a peut-être été supprimé.', de: 'Dieser Entwurf wurde nicht gefunden. Er wurde möglicherweise gelöscht.', ko: '이 초안을 찾을 수 없습니다. 삭제되었을 수 있습니다.', ar: 'لم يُعثر على هذه المسودة. ربما حُذفت.', pt: 'Este rascunho não foi encontrado. Pode ter sido excluído.', it: 'Bozza non trovata. Potrebbe essere stata eliminata.' },
+        prevSaveFailed: { en: 'The draft you were working on could not be saved to your account, so it has been kept open. Check your connection and try again.', ja: '書きかけの下書きをアカウントに保存できなかったため、そのまま開いています。通信環境を確認して、もう一度お試しください。', zh: '正在编辑的草稿未能保存到账户，因此保持打开。请检查网络后重试。', 'zh-TW': '正在編輯的草稿未能儲存到帳戶，因此保持開啟。請檢查網路後重試。', es: 'El borrador en curso no pudo guardarse en tu cuenta, así que sigue abierto. Comprueba la conexión e inténtalo de nuevo.', fr: 'Le brouillon en cours n’a pas pu être enregistré sur votre compte ; il reste ouvert. Vérifiez la connexion et réessayez.', de: 'Der aktuelle Entwurf konnte nicht im Konto gespeichert werden und bleibt geöffnet. Prüfen Sie die Verbindung und versuchen Sie es erneut.', ko: '작성 중인 초안을 계정에 저장하지 못해 그대로 열어 두었습니다. 연결을 확인하고 다시 시도해 주세요.', ar: 'تعذّر حفظ المسودة الحالية في حسابك، لذا بقيت مفتوحة. تحقق من الاتصال وحاول مجددًا.', pt: 'O rascunho em andamento não pôde ser salvo na conta e continua aberto. Verifique a conexão e tente de novo.', it: 'La bozza in corso non è stata salvata nell’account ed è rimasta aperta. Controlla la connessione e riprova.' },
+        emptyForAi: { en: 'Write something first, then send it to AI proofreading.', ja: '先に文章を書いてから、AI校正に送ってください。', zh: '请先写一些内容，再送去AI校对。', 'zh-TW': '請先寫一些內容，再送去AI校對。', es: 'Escribe algo primero y luego envíalo a la corrección con IA.', fr: 'Écrivez d’abord un texte, puis envoyez-le à la relecture par IA.', de: 'Schreiben Sie zuerst etwas und senden Sie es dann an das KI-Korrektorat.', ko: '먼저 글을 쓴 뒤 AI 교정으로 보내 주세요.', ar: 'اكتب شيئًا أولًا ثم أرسله إلى التدقيق بالذكاء الاصطناعي.', pt: 'Escreva algo primeiro e depois envie para a revisão por IA.', it: 'Scrivi prima qualcosa, poi invialo alla correzione con IA.' },
+        aiSuffix: { en: ' (proofread)', ja: '（AI校正済み）', zh: '（已AI校对）', 'zh-TW': '（已AI校對）', es: ' (corregido)', fr: ' (relu)', de: ' (korrigiert)', ko: ' (AI 교정본)', ar: ' (مدقَّق)', pt: ' (revisado)', it: ' (corretto)' },
+        confirmReplaceGuest: { en: 'You are not logged in, so the proofread text will replace the draft in this browser. Continue?', ja: 'ログインしていないため、校正後の文章でこのブラウザの下書きが置き換わります。よろしいですか？', zh: '您尚未登录，校对后的文本将替换此浏览器中的草稿。要继续吗？', 'zh-TW': '您尚未登入，校對後的文字將取代此瀏覽器中的草稿。要繼續嗎？', es: 'No has iniciado sesión; el texto corregido reemplazará el borrador de este navegador. ¿Continuar?', fr: 'Vous n’êtes pas connecté : le texte relu remplacera le brouillon de ce navigateur. Continuer ?', de: 'Sie sind nicht angemeldet; der korrigierte Text ersetzt den Entwurf in diesem Browser. Fortfahren?', ko: '로그인하지 않아 교정된 글이 이 브라우저의 초안을 대체합니다. 계속할까요?', ar: 'لم تسجّل الدخول، وسيحلّ النص المدقَّق محل المسودة في هذا المتصفح. هل تريد المتابعة؟', pt: 'Você não está conectado; o texto revisado substituirá o rascunho deste navegador. Continuar?', it: 'Non hai effettuato l’accesso: il testo corretto sostituirà la bozza in questo browser. Continuare?' }
+    };
+    function tt(key) {
+        var o = T[key] || {};
+        var lang = (typeof getCurrentLanguage === 'function') ? getCurrentLanguage() : (localStorage.getItem('preferredLanguage') || 'en');
+        return o[lang] || o.en || '';
+    }
+
+    var DRAFT_API = (window.API_ORIGIN || '') + '/api/drafts';
+    var _token = localStorage.getItem('token');
+    var _userId = null;
+    try {
+        var _u = JSON.parse(localStorage.getItem('user') || 'null');
+        if (_u) _userId = _u.userId || _u.user_id || _u.id || null;
+    } catch (e) {}
+    if (!_token) _userId = null;
+
+    var _draftId = null;        // いま開いている下書き（アカウント側の番号）。まだ無ければ null
+    var _loaded = false;        // 読み込みが済むまで自動保存しない（空の画面で上書きしないため）
     var _saveTimer = null;
-    function showUnsaved() {
+    var _saveChain = Promise.resolve();
+    var _status = { key: 'savedLocal', cls: 'saved', icon: 'fa-check-circle', n: null };
+
+    function draftLocalKey() { return _userId ? 'editorDraft:' + _userId : 'editorDraft'; }
+    function readLocal(key) {
+        try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+    }
+    function currentTitle() { return document.getElementById('workTitle').value || ''; }
+    function currentHtml() { var a = document.getElementById('editorArea'); return a ? a.innerHTML : ''; }
+    function currentText() { var a = document.getElementById('editorArea'); return a ? (a.innerText || '').trim() : ''; }
+    function writeLocal(dirty) {
+        try {
+            localStorage.setItem(draftLocalKey(), JSON.stringify({
+                draftId: _draftId, title: currentTitle(), html: currentHtml(),
+                dirty: !!dirty, updatedAt: new Date().toISOString()
+            }));
+        } catch (e) { console.error('Draft save failed:', e); }
+    }
+    function authHeaders() {
+        return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _token };
+    }
+
+    function setStatus(key, cls, icon, n) {
+        _status = { key: key, cls: cls || '', icon: icon || 'fa-check-circle', n: n || null };
         var st = document.getElementById('saveStatus');
         var tx = document.getElementById('saveStatusText');
         if (!st || !tx) return;
-        st.className = 'save-status';
-        tx.textContent = (window.i18n ? i18n.t('editor.unsaved') : 'Unsaved');
-        st.querySelector('i').className = 'fas fa-exclamation-circle';
+        st.className = 'save-status' + (cls ? ' ' + cls : '');
+        tx.textContent = tt(key).replace('{n}', n || '');
+        st.querySelector('i').className = 'fas ' + _status.icon;
+    }
+    function showNotice(html, kind) {
+        var el = document.getElementById('editorNotice');
+        if (!el) return;
+        if (!html) { el.style.display = 'none'; el.innerHTML = ''; return; }
+        el.className = 'editor-notice' + (kind ? ' ' + kind : '');
+        el.innerHTML = html;
+        el.style.display = 'block';
+    }
+    function showGuestHint() {
+        showNotice('<i class="fas fa-circle-info me-1"></i>' + escHtml(tt('guestHint'))
+            + ' <a href="login.html">' + escHtml(tt('guestLogin')) + '</a>', 'guest');
+    }
+
+    function escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    /* 校正後の文章（ただの文字）を、エディター用の段落に直す */
+    function textToHtml(text) {
+        return String(text).replace(/\r\n?/g, '\n').split('\n').map(function(line) {
+            return '<p>' + (line ? escHtml(line) : '<br>') + '</p>';
+        }).join('');
+    }
+    /* 保存してあったHTMLを画面に入れる前に、書式に使う要素だけを残す
+       （スクリプトや画像の読み込みなど、エディターが作らないものは取り除く） */
+    var ALLOWED_TAGS = { P:1, DIV:1, BR:1, H1:1, H2:1, H3:1, B:1, STRONG:1, I:1, EM:1, U:1, S:1, STRIKE:1, UL:1, OL:1, LI:1, BLOCKQUOTE:1, HR:1, SPAN:1 };
+    var DROP_TAGS = { SCRIPT:1, STYLE:1, IFRAME:1, OBJECT:1, EMBED:1, LINK:1, META:1, FORM:1, SVG:1, MATH:1, TEMPLATE:1, NOSCRIPT:1 };
+    function cleanHtml(html) {
+        var doc = new DOMParser().parseFromString('<body>' + String(html || '') + '</body>', 'text/html');
+        (function walk(node) {
+            var kids = Array.prototype.slice.call(node.childNodes);
+            for (var i = 0; i < kids.length; i++) {
+                var k = kids[i];
+                if (k.nodeType === 3) continue;
+                if (k.nodeType !== 1) { node.removeChild(k); continue; }
+                var tag = k.tagName.toUpperCase();
+                if (DROP_TAGS[tag]) { node.removeChild(k); continue; }
+                walk(k);
+                if (!ALLOWED_TAGS[tag]) {
+                    while (k.firstChild) node.insertBefore(k.firstChild, k);
+                    node.removeChild(k);
+                    continue;
+                }
+                var align = (k.style && k.style.textAlign) || k.getAttribute('align') || '';
+                var dir = k.getAttribute('dir') || '';
+                while (k.attributes.length) k.removeAttribute(k.attributes[0].name);
+                if (/^(left|right|center|justify)$/i.test(align)) k.setAttribute('style', 'text-align: ' + align.toLowerCase() + ';');
+                if (/^(ltr|rtl|auto)$/i.test(dir)) k.setAttribute('dir', dir);
+            }
+        })(doc.body);
+        return doc.body.innerHTML;
+    }
+    function applyDraft(title, html) {
+        document.getElementById('workTitle').value = title || '';
+        document.getElementById('editorArea').innerHTML = cleanHtml(html);
+        countWords();
+    }
+    function setDraftUrl() {
+        try { history.replaceState(null, '', 'editor.html' + (_draftId ? '?draft=' + encodeURIComponent(_draftId) : '')); } catch (e) {}
+    }
+
+    /* 入力があったら「未保存」にして、2秒後に保存する */
+    function showUnsaved() {
+        if (!_loaded) return;
+        setStatus('unsaved', '', 'fa-exclamation-circle');
         clearTimeout(_saveTimer);
         _saveTimer = setTimeout(doAutoSave, 2000);
     }
+    /* 保存を1つずつ順番に行う（前の保存が終わってから次を送る）。結果は true / false */
     function doAutoSave() {
-        var st = document.getElementById('saveStatus');
-        var tx = document.getElementById('saveStatusText');
-        if (!st || !tx) return;
-        st.className = 'save-status saving';
-        tx.textContent = (window.i18n ? i18n.t('editor.saving') : 'Saving...');
-        st.querySelector('i').className = 'fas fa-spinner fa-spin';
-        // 下書きをブラウザ（localStorage）に保存。次回開いたとき復元される
+        clearTimeout(_saveTimer);
+        _saveTimer = null;
+        _saveChain = _saveChain.then(function() { return saveOnce(); });
+        return _saveChain;
+    }
+    async function saveOnce(opts) {
+        if (!_loaded) return false;
+        writeLocal(true);
+        if (!_token) { setStatus('savedLocal', 'saved', 'fa-check-circle'); return true; }
+        var title = currentTitle(), html = currentHtml();
+        // まだ何も書いていない新規の下書きは、アカウントに作らない
+        if (!_draftId && !title.trim() && !currentText()) { setStatus('savedAccount', 'saved', 'fa-check-circle'); return true; }
+        setStatus('saving', 'saving', 'fa-spinner fa-spin');
         try {
-            var area = document.getElementById('editorArea');
-            localStorage.setItem('editorDraft', JSON.stringify({
-                title: document.getElementById('workTitle').value || '',
-                html: area ? area.innerHTML : '',
-                updatedAt: new Date().toISOString()
-            }));
-        } catch (e) { console.error('Draft save failed:', e); }
-        setTimeout(function() {
-            st.className = 'save-status saved';
-            tx.textContent = (window.i18n ? i18n.t('editor.saved') : 'Saved');
-            st.querySelector('i').className = 'fas fa-check-circle';
-        }, 600);
+            var resp = await fetch(DRAFT_API + (_draftId ? '/' + encodeURIComponent(_draftId) : ''), {
+                method: _draftId ? 'PUT' : 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ title: title, html: html }),
+                keepalive: !!(opts && opts.keepalive)
+            });
+            if (resp.status === 404 && _draftId) {
+                // 別の端末で消された下書き。いま書いている分は新しい下書きとして残す
+                _draftId = null;
+                return saveOnce(opts);
+            }
+            var data = null;
+            try { data = await resp.json(); } catch (e) {}
+            if (resp.status === 401) {
+                // ログインが切れた。書いた分はこのブラウザに残っている
+                setStatus('saveFailed', 'error', 'fa-triangle-exclamation');
+                return false;
+            }
+            if (!resp.ok) {
+                if (data && data.code === 'DRAFT_LIMIT') setStatus('limitReached', 'error', 'fa-triangle-exclamation', data.limit);
+                else if (data && data.code === 'DRAFT_TOO_LONG') setStatus('tooLong', 'error', 'fa-triangle-exclamation');
+                else setStatus('saveFailed', 'error', 'fa-triangle-exclamation');
+                return false;
+            }
+            if (!_draftId) { _draftId = data.draft.id; setDraftUrl(); }
+            // 送っている間に書き足されていなければ「届いた」と記録する
+            var unchanged = (currentHtml() === html && currentTitle() === title);
+            writeLocal(!unchanged);
+            if (unchanged && !_saveTimer) setStatus('savedAccount', 'saved', 'fa-check-circle');
+            return true;
+        } catch (e) {
+            console.error('Draft save failed:', e);
+            setStatus('saveFailed', 'error', 'fa-triangle-exclamation');
+            return false;
+        }
     }
 
-    /* 前回の下書きを復元 */
-    function restoreDraft() {
+    /* ブラウザに残っている「まだ届いていない分」をアカウントへ送る。送れたら true */
+    async function pushLocal(local) {
+        if (!_token || !local || !local.dirty) return true;
+        if (!local.title && !local.html) return true;
         try {
-            var draft = JSON.parse(localStorage.getItem('editorDraft') || 'null');
-            if (!draft) return;
-            if (draft.title) document.getElementById('workTitle').value = draft.title;
-            if (draft.html) document.getElementById('editorArea').innerHTML = draft.html;
-        } catch (e) { console.error('Draft restore failed:', e); }
+            var id = local.draftId;
+            var send = function(method, url) {
+                return fetch(url, { method: method, headers: authHeaders(), body: JSON.stringify({ title: local.title || '', html: local.html || '' }) });
+            };
+            var resp = id ? await send('PUT', DRAFT_API + '/' + encodeURIComponent(id)) : await send('POST', DRAFT_API);
+            if (resp.status === 404 && id) resp = await send('POST', DRAFT_API);
+            return resp.ok;
+        } catch (e) { return false; }
     }
+
+    /* ページを開いたとき: どの下書きを出すかを決める */
+    async function initDraft() {
+        var params = new URLSearchParams(window.location.search);
+        var wantId = params.get('draft');
+        var isNew = params.get('new') === '1';
+        var isImport = params.get('import') === '1';
+
+        // ---- 未ログイン: このブラウザの下書き1つだけ ----
+        if (!_token) {
+            var g = readLocal('editorDraft');
+            var imp0 = isImport ? readLocal('editorImport') : null;
+            if (imp0 && imp0.text && (!(g && (g.title || g.html)) || confirm(tt('confirmReplaceGuest')))) {
+                localStorage.removeItem('editorImport');
+                applyDraft((imp0.title || '') , textToHtml(imp0.text));
+                _loaded = true; setDraftUrl(); writeLocal(true);
+            } else if (isNew) {
+                localStorage.removeItem('editorDraft');
+                applyDraft('', ''); _loaded = true; setDraftUrl();
+            } else {
+                if (g) applyDraft(g.title, g.html);
+                _loaded = true;
+            }
+            setStatus('savedLocal', 'saved', 'fa-check-circle');
+            showGuestHint();
+            return;
+        }
+
+        // ---- ログイン中 ----
+        // ログイン前にこのブラウザで書いた下書きがあれば、アカウントに移す
+        var guest = readLocal('editorDraft');
+        var adoptedId = null;
+        if (guest && (guest.title || guest.html)) {
+            try {
+                var ar = await fetch(DRAFT_API, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ title: guest.title || '', html: cleanHtml(guest.html || '') }) });
+                if (ar.ok) { adoptedId = (await ar.json()).draft.id; localStorage.removeItem('editorDraft'); }
+            } catch (e) {}
+        } else if (guest) {
+            localStorage.removeItem('editorDraft');
+        }
+
+        var local = readLocal(draftLocalKey());
+
+        // 新規・AI校正からの取り込みは、いまの下書きを先にアカウントへ届けてから切り替える
+        var imp = isImport ? readLocal('editorImport') : null;
+        if (isNew || (imp && imp.text)) {
+            if (!(await pushLocal(local))) {
+                _draftId = local.draftId || null;
+                applyDraft(local.title, local.html);
+                _loaded = true; setDraftUrl();
+                setStatus('saveFailed', 'error', 'fa-triangle-exclamation');
+                showNotice('<i class="fas fa-triangle-exclamation me-1"></i>' + escHtml(tt('prevSaveFailed')), 'warn');
+                return;
+            }
+            _draftId = null;
+            if (imp && imp.text) {
+                localStorage.removeItem('editorImport');
+                applyDraft((imp.title ? imp.title + tt('aiSuffix') : ''), textToHtml(imp.text));
+                _loaded = true; setDraftUrl();
+                showNotice('<i class="fas fa-circle-check me-1"></i>' + escHtml(tt('importNotice')), 'ok');
+                doAutoSave();
+            } else {
+                localStorage.removeItem(draftLocalKey());
+                applyDraft('', '');
+                _loaded = true; setDraftUrl();
+                setStatus('savedAccount', 'saved', 'fa-check-circle');
+            }
+            return;
+        }
+
+        // まだ届いていない分がこのブラウザにあれば、それを優先して送り直す
+        if (local && local.dirty && (local.title || local.html)) {
+            if (!wantId || wantId === local.draftId) {
+                _draftId = local.draftId || null;
+                applyDraft(local.title, local.html);
+                _loaded = true; setDraftUrl();
+                doAutoSave();
+                return;
+            }
+            await pushLocal(local);   // 別の下書きを開く前に、届けられるだけ届ける
+        }
+
+        var id = wantId || adoptedId || (local && local.draftId) || null;
+        if (id) {
+            try {
+                var resp = await fetch(DRAFT_API + '/' + encodeURIComponent(id), { headers: authHeaders() });
+                if (resp.ok) {
+                    var d = (await resp.json()).draft;
+                    _draftId = d.id;
+                    applyDraft(d.title, d.html);
+                    _loaded = true; setDraftUrl(); writeLocal(false);
+                    setStatus('savedAccount', 'saved', 'fa-check-circle');
+                    return;
+                }
+                if (resp.status === 404) {
+                    if (wantId) showNotice('<i class="fas fa-triangle-exclamation me-1"></i>' + escHtml(tt('notFound')), 'warn');
+                    localStorage.removeItem(draftLocalKey());
+                } else if (local) {
+                    // 読み込めなかった（ログイン切れ・通信など）。このブラウザの写しを出す
+                    _draftId = local.draftId || null;
+                    applyDraft(local.title, local.html);
+                    _loaded = true;
+                    setStatus('saveFailed', 'error', 'fa-triangle-exclamation');
+                    return;
+                }
+            } catch (e) {
+                if (local) {
+                    _draftId = local.draftId || null;
+                    applyDraft(local.title, local.html);
+                    _loaded = true;
+                    setStatus('saveFailed', 'error', 'fa-triangle-exclamation');
+                    return;
+                }
+            }
+        }
+        _loaded = true; setDraftUrl();
+        setStatus('savedAccount', 'saved', 'fa-check-circle');
+    }
+
+    /* 保存してから別のページへ移る（下書き一覧・新規） */
+    async function leaveAfterSave(url) {
+        if (_loaded) await doAutoSave();
+        window.location.href = url;
+    }
+    function goDrafts() {
+        leaveAfterSave(_token ? 'my-works.html#drafts' : 'login.html');
+    }
+    function newDraft() {
+        if (!_token && (currentText() || currentTitle()) && !confirm(tt('confirmNewGuest'))) return;
+        leaveAfterSave('editor.html?new=1');
+    }
+    /* AI校正へ: いまの文章をAI校正の画面に渡す（校正後は新しい下書きとして戻せる） */
+    async function sendToAiEditor() {
+        var text = currentText();
+        if (!text) { alert(tt('emptyForAi')); return; }
+        await doAutoSave();
+        try {
+            localStorage.setItem('aiEditorHandoff', JSON.stringify({ title: currentTitle(), text: text }));
+        } catch (e) { console.error('Handoff failed:', e); return; }
+        window.location.href = 'ai-editor.html?from=editor';
+    }
+
+    function updateDraftUiText() {
+        var map = { btnNewText: 'btnNew', btnDraftsText: 'btnDrafts', btnAiEditText: 'btnAiEdit' };
+        Object.keys(map).forEach(function(id) { var el = document.getElementById(id); if (el) el.textContent = tt(map[id]); });
+        setStatus(_status.key, _status.cls, _status.icon, _status.n);
+        if (!_token) showGuestHint();
+    }
+
+    // タブを閉じる・移動するとき、まだ送っていない分をこのブラウザに残し、送れる大きさなら送っておく
+    window.addEventListener('pagehide', function() {
+        if (!_loaded || !_saveTimer) return;
+        clearTimeout(_saveTimer); _saveTimer = null;
+        saveOnce({ keepalive: currentHtml().length < 20000 });
+    });
 
     /* Export as plain text - called by Export button onclick */
     function doExportTXT() {
@@ -426,13 +759,14 @@
     }
 
     /* Publish - 原稿をアップロードページへ引き渡す */
-    function doPublish() {
+    async function doPublish() {
         var area = document.getElementById('editorArea');
         var text = area ? area.innerText.trim() : '';
         if (!text) {
             alert(window.i18n ? i18n.t('editor.placeholder') : 'Start writing your story...');
             return;
         }
+        await doAutoSave();   // 下書きを保存してから公開の画面へ（下書きは一覧に残る）
         try {
             localStorage.setItem('editorDraftForUpload', JSON.stringify({
                 title: document.getElementById('workTitle').value || '',
@@ -447,9 +781,11 @@
 
     /* Initial word count on page load */
     document.addEventListener('DOMContentLoaded', function() {
-        restoreDraft();
+        updateDraftUiText();
         countWords();
+        initDraft();
     });
+    document.addEventListener('languageChanged', updateDraftUiText);
     </script>
 
 </body>

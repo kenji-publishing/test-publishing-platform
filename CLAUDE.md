@@ -113,7 +113,7 @@ test-publishing-platform/
 │   ├── messages.html       # メッセージ + 通知タブ
 │   ├── profile.html        # プロフィール
 │   ├── upload.html         # 作品アップロード (価格設定+AI明記+コラボ指定)
-│   ├── editor.html         # エディター
+│   ├── editor.html         # テキストエディター（下書きはアカウントに自動保存・複数可）
 │   ├── work-detail.html    # 作品詳細 (翻訳/編集依頼ボタン)
 │   ├── agreements.html     # 同意書 (3テンプレート+期限+進捗報告)
 │   ├── manga-translator.html  # マンガ翻訳ウィザード
@@ -140,6 +140,7 @@ test-publishing-platform/
 ├── backend/
 │   ├── server.js           # Express サーバー
 │   ├── routes/             # API ルート
+│   │   ├── drafts.js       # 書きかけの下書きの保存（本人だけ・1人100件まで）
 │   │   └── ses-webhook.js  # SESの不達通知を受ける（署名検証あり）
 │   ├── services/           # 通知・収益分配・OSS申告・SNS署名検証
 │   │   └── fieldCrypto.js  # 受取口座の暗号化（鍵は.envのPAYOUT_ENC_KEYだけ。DB・バックアップには入らない）
@@ -205,6 +206,10 @@ test-publishing-platform/
 - **外部の部品（別のCDN・Stripe.js など）をページに足すときは、`deploy/nginx-auctlect.conf` の `$site_csp` にも足す。** 足し忘れるとその部品だけ黙って読み込まれない。
   ローカルでは `.claude/csp-test.txt` に同じ文を置くと確認用サーバーが同じ制限を掛ける
 - nginx は Cloudflare 以外から来た `CF-Connecting-IP`・`CF-IPCountry` を捨てる（`deploy/nginx-auctlect.conf` の geo）。`/api/health` の geo が unavailable になったら、まずCloudflareのIP一覧が古くないか確かめる
+- **テキストエディターの下書きはアカウントに保存**（表 `manuscript_drafts`・API `/api/drafts`・migration 065）。作品（works）とは別物で、本人しか読めない。
+  一覧は My Works の「書きかけの下書き」。ブラウザにも写しを置き（`editorDraft:<userId>`、未ログインは `editorDraft`）、`dirty` が付いた写しは次に開いたとき送り直す。
+  画面に入れる前に必ず editor.html の `cleanHtml()` を通すこと。退会と同時に消える。
+  **制作の流れ**: エディター →「AI校正」→ ai-editor.html（`aiEditorHandoff`）→「テキストエディターで開く」で**新しい下書き**として戻る（`editorImport`。元の下書きは残す）→「公開」→ upload.html
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
 
 ## Key Conventions

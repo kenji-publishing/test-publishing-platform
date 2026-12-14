@@ -709,6 +709,8 @@ router.post('/confirm-delete', async (req, res) => {
     }
 
     await db.query('DELETE FROM account_deletion_requests WHERE user_id = $1', [userId]);
+    // 書きかけの原稿（下書き）は本人しか読めないもので、残す理由がないので退会と同時に消す
+    await db.query('DELETE FROM manuscript_drafts WHERE user_id = $1', [userId]);
     // プロフィール写真は公開の場所にあるので、退会と同時に消す（90日待つと、その間URLで見られてしまう）
     const avatar = (await db.query('SELECT profile_image_url FROM users WHERE user_id = $1', [userId])).rows[0];
     await db.query('UPDATE users SET account_status = $1, email = $2, deleted_at = NOW(), profile_image_url = NULL WHERE user_id = $3',

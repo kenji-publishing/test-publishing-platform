@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612091724">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612141815">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Editor - AuctLect</title>
 
@@ -16,25 +16,25 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
     <!-- Platform CSS -->
-    <link href="../css/variables.css?v=202612091724" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style-new.css?v=202612091724">
-    <link href="../css/components.css?v=202612091724" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612091724" rel="stylesheet">
-    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612091724">
+    <link href="../css/variables.css?v=202612141815" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style-new.css?v=202612141815">
+    <link href="../css/components.css?v=202612141815" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612141815" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612141815">
 
     <!-- 言語ファイル（9言語） -->
-    <script src="../js/lang/ja.js?v=202612091724"></script>
-    <script src="../js/lang/en.js?v=202612091724"></script>
-    <script src="../js/lang/zh.js?v=202612091724"></script>
-    <script src="../js/lang/zh-TW.js?v=202612091724"></script>
-    <script src="../js/lang/es.js?v=202612091724"></script>
-    <script src="../js/lang/fr.js?v=202612091724"></script>
-    <script src="../js/lang/de.js?v=202612091724"></script>
-    <script src="../js/lang/ko.js?v=202612091724"></script>
-    <script src="../js/lang/ar.js?v=202612091724"></script>
-    <script src="../js/lang/pt.js?v=202612091724"></script>
-    <script src="../js/lang/it.js?v=202612091724"></script>
-    <script src="../js/wizard-common.js?v=202612091724"></script>
+    <script src="../js/lang/ja.js?v=202612141815"></script>
+    <script src="../js/lang/en.js?v=202612141815"></script>
+    <script src="../js/lang/zh.js?v=202612141815"></script>
+    <script src="../js/lang/zh-TW.js?v=202612141815"></script>
+    <script src="../js/lang/es.js?v=202612141815"></script>
+    <script src="../js/lang/fr.js?v=202612141815"></script>
+    <script src="../js/lang/de.js?v=202612141815"></script>
+    <script src="../js/lang/ko.js?v=202612141815"></script>
+    <script src="../js/lang/ar.js?v=202612141815"></script>
+    <script src="../js/lang/pt.js?v=202612141815"></script>
+    <script src="../js/lang/it.js?v=202612141815"></script>
+    <script src="../js/wizard-common.js?v=202612141815"></script>
 
     <style>
         :root {
@@ -1104,6 +1104,10 @@
                         <button class="download-btn" onclick="uploadEditedWork()" style="border-color: var(--color-accent, #8B7355);">
                             <i class="fas fa-upload" style="color: var(--color-accent, #8B7355);"></i>
                             <span id="s9UploadLabel">Upload as a work</span>
+                        </button>
+                        <button class="download-btn" onclick="openInTextEditor()">
+                            <i class="fas fa-pen"></i>
+                            <span id="s9OpenEditorLabel">Open in the Text Editor</span>
                         </button>
                     </div>
 
@@ -2183,6 +2187,48 @@
         window.location.href = 'upload.html?from=editor';
     }
 
+    // 校正後の文章をテキストエディターで開く（新しい下書きになる。元の下書きはそのまま残る）
+    function openInTextEditor() {
+        const L = getLang();
+        const text = (reviewFullText() || translatedText || '').trim();
+        if (!text) {
+            alert(L === 'ja' ? '編集結果が見つかりません。編集が完了してからお試しください。' : 'No edited text found. Please wait until the editing completes.');
+            return;
+        }
+        let title = '';
+        try { title = (JSON.parse(localStorage.getItem('aiEditorReturn') || 'null') || {}).title || ''; } catch (e) {}
+        try {
+            localStorage.setItem('editorImport', JSON.stringify({ title: title, text: text }));
+        } catch (e) {
+            console.error('Handoff failed:', e);
+            alert(L === 'ja' ? '原稿の受け渡しに失敗しました。原稿をダウンロードしてご利用ください。' : 'Failed to hand off the manuscript. Please download it instead.');
+            return;
+        }
+        window.location.href = 'editor.html?import=1';
+    }
+
+    // テキストエディターの「AI校正」から来たとき: 渡された文章を入力欄に入れておく
+    document.addEventListener('DOMContentLoaded', function () {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('from') !== 'editor') {
+            // 別の原稿で使い始めたときに、前の下書きの題名が付かないようにする（決済から戻ったときは残す）
+            if (!params.get('order')) { try { localStorage.removeItem('aiEditorReturn'); } catch (e) {} }
+            return;
+        }
+        let handoff = null;
+        try { handoff = JSON.parse(localStorage.getItem('aiEditorHandoff') || 'null'); } catch (e) {}
+        if (!handoff || !handoff.text) return;
+        try {
+            localStorage.removeItem('aiEditorHandoff');
+            localStorage.setItem('aiEditorReturn', JSON.stringify({ title: handoff.title || '' }));
+        } catch (e) {}
+        const ta = document.getElementById('sourceText');
+        if (!ta) return;
+        ta.value = handoff.text;
+        updateCharCount();
+        try { if (typeof goStep === 'function' && currentStep < 2) goStep(2); } catch (e) { console.error(e); }
+    });
+
     // 追加ラベルの多言語化（アップロードボタン・差分ボタン）
     function updateAiEditorExtraText() {
         const L = getLang();
@@ -2204,6 +2250,9 @@
         if (rn) rn.textContent = reviewNotice[L] || reviewNotice.en;
 
         const trackedLabel = { en: 'Word with changes marked', ja: '変更履歴つきWord', zh: '带修订记录的Word', 'zh-TW': '帶修訂記錄的Word', es: 'Word con cambios marcados', fr: 'Word avec modifications suivies', de: 'Word mit Änderungsverfolgung', ko: '변경 내용이 표시된 Word', ar: 'Word مع تعقب التغييرات', pt: 'Word com alterações marcadas', it: 'Word con revisioni' };
+        const openEditorLabel = { en: 'Open in the Text Editor', ja: 'テキストエディターで開く', zh: '在文本编辑器中打开', 'zh-TW': '在文字編輯器中開啟', es: 'Abrir en el Editor de texto', fr: 'Ouvrir dans l’éditeur de texte', de: 'Im Texteditor öffnen', ko: '텍스트 에디터에서 열기', ar: 'فتح في محرر النصوص', pt: 'Abrir no Editor de texto', it: 'Apri nell’Editor di testo' };
+        const oe = document.getElementById('s9OpenEditorLabel');
+        if (oe) oe.textContent = openEditorLabel[L] || openEditorLabel.en;
         const up = document.getElementById('s9UploadLabel');
         if (up) up.textContent = uploadLabel[L] || uploadLabel.en;
         const tr = document.getElementById('s9TrackedLabel');
@@ -2574,8 +2623,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <!-- JSZip: lets us crack open .docx (which is a ZIP) to read the text inside -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="../js/config.js?v=202612091724"></script>
-    <script src="../js/i18n.js?v=202612091724"></script>
-    <script src="../js/navbar.js?v=202612091724"></script>
+    <script src="../js/config.js?v=202612141815"></script>
+    <script src="../js/i18n.js?v=202612141815"></script>
+    <script src="../js/navbar.js?v=202612141815"></script>
 </body>
 </html>

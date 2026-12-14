@@ -53,6 +53,7 @@ const editorDirectoryRoutes = require('./routes/editors');
 const readerFeedbackRoutes = require('./routes/reader-feedback');
 const supportRoutes = require('./routes/support');
 const analyticsRoutes = require('./routes/analytics');
+const draftRoutes = require('./routes/drafts');
 
 // Create Express app
 const app = express();
@@ -142,6 +143,7 @@ app.use('/api/editors', editorDirectoryRoutes);
 app.use('/api/feedback', readerFeedbackRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/drafts', draftRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
