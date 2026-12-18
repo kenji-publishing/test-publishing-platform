@@ -210,6 +210,43 @@ function getCurrentLanguage() {
 }
 var getCurrentLang = getCurrentLanguage;
 
+// サーバーが返す「目印（code）」を、いまの言語の文にする。
+// 制裁の対象国からの購入・注文・受取口座の登録を断るときの文（一覧は backend/config/sanctions.js）。
+// 目印が無い・知らない目印のときは、サーバーの文（英語）をそのまま返す
+var API_ERROR_TEXT = {
+    REGION_NOT_SUPPORTED: {
+        en: 'This service is not available in your country or region.',
+        ja: 'お住まいの国・地域では、このサービスをご利用いただけません。',
+        zh: '您所在的国家或地区无法使用此服务。',
+        es: 'Este servicio no está disponible en su país o región.',
+        fr: 'Ce service n’est pas disponible dans votre pays ou région.',
+        de: 'Dieser Dienst ist in Ihrem Land oder Ihrer Region nicht verfügbar.',
+        ko: '거주하시는 국가 또는 지역에서는 이 서비스를 이용하실 수 없습니다.',
+        ar: 'هذه الخدمة غير متاحة في بلدك أو منطقتك.',
+        pt: 'Este serviço não está disponível no seu país ou região.',
+        it: 'Questo servizio non è disponibile nel tuo paese o nella tua regione.'
+    },
+    PAYOUT_REGION_NOT_SUPPORTED: {
+        en: 'We cannot send payouts to bank accounts in this country or region.',
+        ja: 'この国・地域の銀行口座には、お支払いを送ることができません。',
+        zh: '我们无法向该国家或地区的银行账户付款。',
+        es: 'No podemos enviar pagos a cuentas bancarias de este país o región.',
+        fr: 'Nous ne pouvons pas effectuer de versements sur des comptes bancaires de ce pays ou de cette région.',
+        de: 'Auszahlungen auf Bankkonten in diesem Land oder dieser Region sind nicht möglich.',
+        ko: '이 국가 또는 지역의 은행 계좌로는 지급할 수 없습니다.',
+        ar: 'لا يمكننا إرسال المدفوعات إلى حسابات مصرفية في هذا البلد أو هذه المنطقة.',
+        pt: 'Não podemos enviar pagamentos para contas bancárias neste país ou região.',
+        it: 'Non possiamo inviare pagamenti a conti bancari in questo paese o regione.'
+    }
+};
+function apiErrorText(data) {
+    if (!data) return '';
+    var t = data.code && API_ERROR_TEXT[data.code];
+    if (!t) return data.error || '';
+    var lang = (typeof getCurrentLanguage === 'function') ? getCurrentLanguage() : 'en';
+    return t[lang] || t.en;
+}
+
 function getL(obj) {
     if (!obj) return '';
     var lang = getCurrentLanguage();

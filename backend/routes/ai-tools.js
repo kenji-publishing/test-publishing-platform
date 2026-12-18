@@ -30,6 +30,8 @@ const { editText } = require('../services/aiEditorService');
 const { translateText } = require('../services/aiTranslationService');
 const { translateManga, sampleManga } = require('../services/aiMangaService');
 const { isEuSaleBlocked } = require('../config/vatRates');
+// 制裁の対象国からの注文は受けない（理由と一覧は config/sanctions.js）
+const { blockSanctionedRegion } = require('../config/sanctions');
 
 // 30万字 = 長編小説1冊分をカバー（test4は約24万字）。チャンク処理なので長さ自体は問題なく、
 // 上限はジョブ時間の暴走防止のため。それ以上は分割利用を案内する。
@@ -203,7 +205,7 @@ router.post('/manga/sample', authenticate, async (req, res) => {
  * POST /api/ai-tools/manga/checkout
  * ステージング済みページで注文を作成し、Stripe Checkoutへ（金額はサーバー計算=ページ数×単価）
  */
-router.post('/manga/checkout', authenticate, async (req, res) => {
+router.post('/manga/checkout', authenticate, blockSanctionedRegion, async (req, res) => {
     try {
         const { stagedIds, model, sourceLang, targetLang, glossary, currency, style, genre, context } = req.body;
         if (!MANGA_PRICING_JPY[model]) return res.status(400).json({ error: 'Invalid model' });
@@ -298,7 +300,7 @@ router.post('/manga/checkout', authenticate, async (req, res) => {
  * POST /api/ai-tools/checkout
  * 原稿を保存し、サーバー計算の金額でStripe Checkoutセッションを作成
  */
-router.post('/checkout', authenticate, async (req, res) => {
+router.post('/checkout', authenticate, blockSanctionedRegion, async (req, res) => {
     try {
         const { tool, model, sourceLang, targetLang, glossary, currency, style, genre, context } = req.body;
         if (!TOOL_PAGES[tool]) return res.status(400).json({ error: 'Invalid tool' });
@@ -495,7 +497,7 @@ router.post('/orders/:orderId/confirm', authenticate, async (req, res) => {
  * 未払い注文のStripeセッションを作り直す（決済キャンセル後の再開。
  * マンガはページ画像がサーバー保存済みなので再アップロード不要）
  */
-router.post('/orders/:orderId/repay', authenticate, async (req, res) => {
+router.post('/orders/:orderId/repay', authenticate, blockSanctionedRegion, async (req, res) => {
     try {
         const order = await getOwnOrder(req, res);
         if (!order) return;

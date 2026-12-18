@@ -19,6 +19,8 @@ const { createRevenueSplits } = require('../services/revenueSplitService');
 const { createNotification } = require('../services/notificationService');
 // 分配の前に、購入者の国のVATを総額から抜く。config/vatRates.js を参照
 const { getVatRate, splitTaxFromGross, VAT_REGISTERED, EU27 } = require('../config/vatRates');
+// 制裁の対象国への販売は受けない（理由と一覧は config/sanctions.js）
+const { blockSanctionedRegion, isBlockedCountry } = require('../config/sanctions');
 
 // 不正なUUIDをそのままSQLに渡すと 22P02 で500になるため、入口で弾く
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -111,6 +113,30 @@ async function notifyEuSaleWhileUnregistered({ country, amount, currency, sessio
       text.replace(/\n/g, '<br>'));
   } catch (e) {
     console.error('EU sale alert email failed:', e.message);
+  }
+}
+
+/**
+ * 入口の門番（blockSanctionedRegion）をすり抜けて、制裁の対象国のカードで
+ * 購入が成立したときに知らせる。VPN などで訪問者の国の判定が外れることはある。
+ * 自動では返金しない（人が中身を見て決める）。その日のうちに気づける状態にしておく。
+ */
+async function notifySaleFromBlockedRegion({ country, amount, currency, sessionId, kind }) {
+  if (!country || !isBlockedCountry(country)) return;
+  console.error(`SALE FROM BLOCKED REGION: country=${country}, amount=${amount} ${currency}, session=${sessionId}, kind=${kind || 'work'}`);
+  try {
+    const { sendEmail } = require('../config/email');
+    const text =
+      `販売を受け付けない国（${country}）のカードで、購入が成立しました。\n\n` +
+      `金額: ${amount} ${currency}\n決済ID: ${sessionId}\n種類: ${kind === 'service' ? 'AI翻訳・校正の注文' : '作品の購入'}\n\n` +
+      `入口では訪問者の国で止めていますが、VPNなどで判定が外れたものと思われます。\n` +
+      `Wise は制裁の対象国にサービスを提供している事業者に口座を使わせません。\n` +
+      `Stripeの管理画面でこの決済を確かめ、返金するかどうかを決めてください。\n\n` +
+      `次にClaudeを開いたときに、このメールを見せてください。`;
+    await sendEmail('info@auctlect.com', '【要確認】販売を受け付けない国からの購入がありました', text,
+      text.replace(/\n/g, '<br>'));
+  } catch (e) {
+    console.error('Blocked-region sale alert email failed:', e.message);
   }
 }
 
@@ -298,6 +324,7 @@ async function applyGiftPayment(session) {
   // トランザクションを開く前に取る。StripeへのAPI呼び出しなので、
   // BEGIN...COMMIT の中で待つとその間ずっと接続を握ってしまう
   const buyerCountry = await resolveBuyerCountry(session);
+  await notifySaleFromBlockedRegion({ country: buyerCountry, amount, currency, sessionId: session.id, kind: 'work' });
   const isAdult = await resolveWorkIsAdult(session.metadata.work_id);
   const tax = resolveTax(amount, buyerCountry, isAdult);
 
@@ -478,7 +505,7 @@ async function applyGiftPayment(session) {
  *   ・購入記録が無いため、ライブラリの掃除処理が翌日に消してしまう
  * という状態だった。有料と同じく purchases に記録する（金額0）。
  */
-router.post('/free/:workId', authenticate, async (req, res) => {
+router.post('/free/:workId', authenticate, blockSanctionedRegion, async (req, res) => {
   try {
     const { workId } = req.params;
     const result = await db.query(
@@ -517,7 +544,7 @@ router.post('/free/:workId', authenticate, async (req, res) => {
   }
 });
 
-router.post('/create-checkout-session', authenticate, async (req, res) => {
+router.post('/create-checkout-session', authenticate, blockSanctionedRegion, async (req, res) => {
   try {
     // EU圏の消費者への販売は、1件目からVATの申告義務が生じる（免税枠なし）。
     // 税率表が揃うまでは受け付けない。売ってしまってから気づくと、その月の
@@ -761,6 +788,7 @@ router.post('/webhook', async (req, res) => {
           const ZD = ['jpy', 'krw'];
           const amount = ZD.includes(session.currency) ? session.amount_total : session.amount_total / 100;
           const buyerCountry = await resolveBuyerCountry(session);
+          await notifySaleFromBlockedRegion({ country: buyerCountry, amount, currency: session.currency.toUpperCase(), sessionId: session.id, kind: 'service' });
           const tax = resolveTax(amount, buyerCountry, false, 'service');
           await db.query(
             `INSERT INTO transactions (user_id, work_id, transaction_type, amount, currency,
@@ -796,6 +824,7 @@ router.post('/webhook', async (req, res) => {
     const currency = session.currency.toUpperCase();
     // トランザクションを開く前に取る（Stripeへの往復を BEGIN...COMMIT の中で待たない）
     const buyerCountry = await resolveBuyerCountry(session);
+    await notifySaleFromBlockedRegion({ country: buyerCountry, amount, currency, sessionId: session.id, kind: 'work' });
     const isAdult = await resolveWorkIsAdult(work_id);
     const tax = resolveTax(amount, buyerCountry, isAdult);
 

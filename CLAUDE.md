@@ -210,6 +210,10 @@ test-publishing-platform/
   一覧は My Works の「書きかけの下書き」。ブラウザにも写しを置き（`editorDraft:<userId>`、未ログインは `editorDraft`）、`dirty` が付いた写しは次に開いたとき送り直す。
   画面に入れる前に必ず editor.html の `cleanHtml()` を通すこと。退会と同時に消える。
   **制作の流れ**: エディター →「AI校正」→ ai-editor.html（`aiEditorHandoff`）→「テキストエディターで開く」で**新しい下書き**として戻る（`editorImport`。元の下書きは残す）→「公開」→ upload.html
+- **制裁の対象国（ロシア・ベラルーシ・イラン・キューバ・北朝鮮・シリアなど21か国）へは売らない・払わない**（`backend/config/sanctions.js`。一覧はWiseが名指しした国）。
+  作家への支払いに使うWiseが、該当国にサービスを提供する事業者の口座を止めるため。購入・無料で入手・AI翻訳や校正の注文は入口で451（`blockSanctionedRegion`）、
+  受取口座は登録時に断り、月次の支払いでも `blocked_region` として払わない。**お金を受け取る入口を新しく作ったら、同じ門番を付けること**。
+  国はCloudflareの `cf-ipcountry` で見る（分からないときは通す）。すり抜けは決済後にカードの国で確かめて info@ にメール。画面の文は navbar.js の `apiErrorText()`
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
 
 ## Key Conventions

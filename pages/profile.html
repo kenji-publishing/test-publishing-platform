@@ -4,17 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612142014">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612182133">
     <title data-i18n="profile.pageTitle">Profile</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../css/variables.css?v=202612142014" rel="stylesheet"><!-- navbar.css/style-new.cssが使う--color-*変数の定義 -->
-    <link href="../css/style-new.css?v=202612142014" rel="stylesheet">
-    <link href="../css/mobile-fixes.css?v=202612142014" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612142014" rel="stylesheet">
+    <link href="../css/variables.css?v=202612182133" rel="stylesheet"><!-- navbar.css/style-new.cssが使う--color-*変数の定義 -->
+    <link href="../css/style-new.css?v=202612182133" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202612182133" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612182133" rel="stylesheet">
     <style>
         .profile-container { padding: var(--spacing-xl) 0; }
         .profile-column { max-width: 800px; margin: 0 auto; }
@@ -426,8 +426,8 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612142014"></script>
-    <script src="../js/navbar.js?v=202612142014"></script>
+    <script src="../js/i18n.js?v=202612182133"></script>
+    <script src="../js/navbar.js?v=202612182133"></script>
     <script>
         // Language display names (per UI language)
         const languageNames = {
@@ -902,12 +902,20 @@
                     allow_small_payout: document.getElementById('payoutSmallOptIn').checked
                 })
             })
-            .then(function(res) { if (!res.ok) throw new Error('save failed'); return res.json(); })
+            // 断られた理由が分かるもの（制裁の対象国の口座など）は、その文を出す
+            .then(function(res) {
+                if (res.ok) return res.json();
+                return res.json().catch(function() { return {}; }).then(function(d) {
+                    var e = new Error('save failed');
+                    e.known = (d && d.code && window.API_ERROR_TEXT && API_ERROR_TEXT[d.code]) ? apiErrorText(d) : '';
+                    throw e;
+                });
+            })
             .then(function() {
                 showToast((window.i18n ? i18n.t('profile.payoutSaved') : 'Payout details saved'), 'success');
                 renderPayoutNeed(missing);
             })
-            .catch(function() { showToast((window.i18n ? i18n.t('profile.payoutSaveError') : 'Could not save payout details.'), 'error'); });
+            .catch(function(e) { showToast((e && e.known) || (window.i18n ? i18n.t('profile.payoutSaveError') : 'Could not save payout details.'), 'error'); });
         }
 
         // ========== DOMContentLoaded ==========

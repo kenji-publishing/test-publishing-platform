@@ -19,6 +19,8 @@ const { authenticate, authorize } = require('../middleware/auth');
 const db = require('../config/database');
 const { createNotification } = require('../services/notificationService');
 const { encryptPayoutDetails, decryptPayoutDetails } = require('../services/fieldCrypto');
+// 制裁の対象国の口座へは払わない（理由と一覧は config/sanctions.js）
+const { payoutDetailsBlocked } = require('../config/sanctions');
 
 router.use(authenticate);
 router.use(authorize('admin'));
@@ -141,6 +143,22 @@ async function computePayouts(queryFn, cutoff) {
             item.gross = roundCur(jpy, 'JPY');
             item.net = 0;
             item.status = item.details ? 'unsupported_currency' : 'no_account';
+            items.push(item);
+            continue;
+        }
+
+        // 制裁の対象国の口座へは払わない（登録の時点でも断っているが、それより前に
+        // 登録された口座や、一覧を足したあとの口座をここで拾う）。金額は繰越のまま残る
+        if (payoutDetailsBlocked(item.details)) {
+            let jpy = 0;
+            for (const s of g.rows) {
+                const v = convert(parseFloat(s.amount), s.currency, 'JPY');
+                if (v !== null) jpy += v;
+            }
+            item.payoutCurrency = 'JPY';
+            item.gross = roundCur(jpy, 'JPY');
+            item.net = 0;
+            item.status = 'blocked_region';
             items.push(item);
             continue;
         }

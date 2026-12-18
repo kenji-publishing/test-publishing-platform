@@ -287,6 +287,16 @@ router.put('/payout-details', authenticate, async (req, res) => {
     if (!/^[A-Z]{3}$/.test(currency)) {
       return res.status(400).json({ error: 'Invalid currency code' });
     }
+    // 制裁の対象国の口座へは払えない（Wiseが送らない・送ろうとすると当社の口座が止まる）。
+    // 登録の時点で断る。理由と一覧は config/sanctions.js
+    const { blockedCountryOf, payoutDetailsBlocked, REGION_BLOCK_BODY } = require('../config/sanctions');
+    const blockedBy = blockedCountryOf(req) ? 'visitor_country'
+      : payoutDetailsBlocked({ bank_country, account_number, account_currency: currency });
+    if (blockedBy) {
+      console.warn(`Payout details refused (region): user=${req.user.userId} reason=${blockedBy}`);
+      return res.status(451).json({ ...REGION_BLOCK_BODY, code: 'PAYOUT_REGION_NOT_SUPPORTED',
+        error: 'We cannot send payouts to bank accounts in this country or region.' });
+    }
     // 日本円の口座は、銀行コード4桁・支店コード3桁・口座種別が無いとWiseで送れない
     // （名前だけ書かれると、送金ファイルのその列が空になる）。画面でも同じ確認をしている
     if (currency === 'JPY') {
