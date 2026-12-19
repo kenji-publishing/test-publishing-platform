@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612191023">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612191035">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612191023">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612191035">
     <title data-i18n="register.pageTitle">Create Account - AuctLect</title>
-    <script src="../js/config.js?v=202612191023"></script>
+    <script src="../js/config.js?v=202612191035"></script>
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,12 +18,12 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
     <!-- Custom Styles -->
-    <link href="../css/variables.css?v=202612191023" rel="stylesheet">
-    <link href="../css/style-new.css?v=202612191023" rel="stylesheet">
-    <link href="../css/components.css?v=202612191023" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612191023" rel="stylesheet">
-    <link href="../css/mobile-fixes.css?v=202612191023" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612191023" rel="stylesheet">
+    <link href="../css/variables.css?v=202612191035" rel="stylesheet">
+    <link href="../css/style-new.css?v=202612191035" rel="stylesheet">
+    <link href="../css/components.css?v=202612191035" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612191035" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202612191035" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612191035" rel="stylesheet">
     
     <style>
         /* ========== Pattern C: Mobile Language Selector ========== */
@@ -545,6 +545,15 @@
                 <p data-i18n="register.subtitle">Read, write and publish in 10 languages</p>
             </div>
 
+            <!-- 登録が済んだあとの案内（前は日本語と英語だけの窓を出してすぐログイン画面へ送っていた） -->
+            <div id="registerDone" role="status" style="display:none; text-align:center; padding:0.5rem 0 1rem;">
+                <div style="font-size:2.5rem; color:#8B7355;"><i class="fas fa-envelope-open-text" id="registerDoneIcon"></i></div>
+                <h2 id="registerDoneTitle" style="font-size:1.35rem; margin:0.75rem 0;"></h2>
+                <p id="registerDoneBody" style="overflow-wrap:anywhere;"></p>
+                <p id="registerDoneNote" class="text-secondary" style="font-size:0.9rem;"></p>
+                <a href="login.html" class="btn btn-register" id="registerDoneBtn" style="display:inline-block; text-decoration:none; margin-top:0.5rem;"></a>
+            </div>
+
             <!-- Role Selector -->
             <div class="role-selector">
                 <div class="role-option selected" data-role="reader" onclick="selectRole('reader')">
@@ -689,20 +698,20 @@
     <div id="footer-container"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612191023"></script>
-    <script src="../js/navbar.js?v=202612191023"></script>
+    <script src="../js/i18n.js?v=202612191035"></script>
+    <script src="../js/navbar.js?v=202612191035"></script>
     <!-- 言語ファイル（9言語） -->
-    <script src="../js/lang/ja.js?v=202612191023"></script>
-    <script src="../js/lang/en.js?v=202612191023"></script>
-    <script src="../js/lang/zh.js?v=202612191023"></script>
-    <script src="../js/lang/zh-TW.js?v=202612191023"></script>
-    <script src="../js/lang/es.js?v=202612191023"></script>
-    <script src="../js/lang/fr.js?v=202612191023"></script>
-    <script src="../js/lang/de.js?v=202612191023"></script>
-    <script src="../js/lang/ko.js?v=202612191023"></script>
-    <script src="../js/lang/ar.js?v=202612191023"></script>
-    <script src="../js/lang/pt.js?v=202612191023"></script>
-    <script src="../js/lang/it.js?v=202612191023"></script>
+    <script src="../js/lang/ja.js?v=202612191035"></script>
+    <script src="../js/lang/en.js?v=202612191035"></script>
+    <script src="../js/lang/zh.js?v=202612191035"></script>
+    <script src="../js/lang/zh-TW.js?v=202612191035"></script>
+    <script src="../js/lang/es.js?v=202612191035"></script>
+    <script src="../js/lang/fr.js?v=202612191035"></script>
+    <script src="../js/lang/de.js?v=202612191035"></script>
+    <script src="../js/lang/ko.js?v=202612191035"></script>
+    <script src="../js/lang/ar.js?v=202612191035"></script>
+    <script src="../js/lang/pt.js?v=202612191035"></script>
+    <script src="../js/lang/it.js?v=202612191035"></script>
     <!-- 翻訳ベース（共通関数） -->
     <!-- 言語切替機能 -->
     
@@ -793,6 +802,37 @@
             return { reqLength: pw.length >= 8, reqUppercase: /[A-Z]/.test(pw), reqLowercase: /[a-z]/.test(pw), reqNumber: /[0-9]/.test(pw) };
         }
 
+        // 登録後の案内とエラーの文（11言語）。textContent で入れるので実体参照は使わない
+        const REG_TEXT = {
+            doneTitle: {"en": "Check your email", "ja": "メールをご確認ください", "zh": "请查看您的邮箱", "zh-TW": "請查看您的信箱", "es": "Revisa tu correo", "fr": "Vérifiez votre boîte mail", "de": "Bitte prüfen Sie Ihre E-Mails", "ko": "이메일을 확인해 주세요", "ar": "تحقق من بريدك الإلكتروني", "pt": "Verifique seu e-mail", "it": "Controlla la tua email"},
+            doneBody: {"en": "We sent a confirmation email to {email}. Open the link in that email to finish signing up. After that you can sign in.", "ja": "{email} に確認メールを送りました。メールの中のリンクを開くと登録が完了し、ログインできるようになります。", "zh": "我们已向 {email} 发送了确认邮件。打开邮件中的链接即可完成注册，之后就可以登录。", "zh-TW": "我們已向 {email} 寄出確認信。開啟信中的連結即可完成註冊，之後就可以登入。", "es": "Hemos enviado un correo de confirmación a {email}. Abre el enlace de ese correo para completar el registro. Después podrás iniciar sesión.", "fr": "Nous avons envoyé un e-mail de confirmation à {email}. Ouvrez le lien qu’il contient pour terminer l’inscription. Vous pourrez ensuite vous connecter.", "de": "Wir haben eine Bestätigungs-E-Mail an {email} gesendet. Öffnen Sie den Link in dieser E-Mail, um die Registrierung abzuschließen. Danach können Sie sich anmelden.", "ko": "{email} 주소로 확인 이메일을 보냈습니다. 이메일 안의 링크를 열면 가입이 완료되고 로그인할 수 있습니다.", "ar": "أرسلنا رسالة تأكيد إلى {email}. افتح الرابط الموجود في الرسالة لإكمال التسجيل، وبعدها يمكنك تسجيل الدخول.", "pt": "Enviamos um e-mail de confirmação para {email}. Abra o link desse e-mail para concluir o cadastro. Depois disso, você poderá entrar.", "it": "Abbiamo inviato un’email di conferma a {email}. Apri il link contenuto nell’email per completare la registrazione. Poi potrai accedere."},
+            doneNote: {"en": "The link is valid for 24 hours. If the email does not arrive within a few minutes, please check your spam folder.", "ja": "リンクは24時間有効です。数分たっても届かないときは、迷惑メールフォルダもご確認ください。", "zh": "链接24小时内有效。如果几分钟后仍未收到，请查看垃圾邮件文件夹。", "zh-TW": "連結24小時內有效。如果幾分鐘後仍未收到，請查看垃圾郵件匣。", "es": "El enlace es válido durante 24 horas. Si el correo no llega en unos minutos, revisa la carpeta de spam.", "fr": "Le lien est valable 24 heures. Si l’e-mail n’arrive pas dans quelques minutes, vérifiez votre dossier de courrier indésirable.", "de": "Der Link ist 24 Stunden gültig. Falls die E-Mail nach einigen Minuten nicht angekommen ist, sehen Sie bitte im Spam-Ordner nach.", "ko": "링크는 24시간 동안 유효합니다. 몇 분이 지나도 오지 않으면 스팸함도 확인해 주세요.", "ar": "الرابط صالح لمدة 24 ساعة. إذا لم تصل الرسالة خلال دقائق، تحقق من مجلد الرسائل غير المرغوب فيها.", "pt": "O link é válido por 24 horas. Se o e-mail não chegar em alguns minutos, verifique a pasta de spam.", "it": "Il link è valido per 24 ore. Se l’email non arriva entro qualche minuto, controlla la cartella spam."},
+            failTitle: {"en": "Your account was created, but we could not send the confirmation email", "ja": "アカウントは作成できましたが、確認メールを送れませんでした", "zh": "账户已创建，但确认邮件发送失败", "zh-TW": "帳戶已建立，但確認信寄送失敗", "es": "Tu cuenta se creó, pero no pudimos enviar el correo de confirmación", "fr": "Votre compte a été créé, mais l’e-mail de confirmation n’a pas pu être envoyé", "de": "Ihr Konto wurde erstellt, aber die Bestätigungs-E-Mail konnte nicht gesendet werden", "ko": "계정은 만들어졌지만 확인 이메일을 보내지 못했습니다", "ar": "تم إنشاء حسابك، لكن تعذّر إرسال رسالة التأكيد", "pt": "Sua conta foi criada, mas não conseguimos enviar o e-mail de confirmação", "it": "Il tuo account è stato creato, ma non siamo riusciti a inviare l’email di conferma"},
+            failBody: {"en": "Go to the sign-in page and try to sign in. You will be offered to have the email sent again.", "ja": "ログイン画面でログインを試すと、確認メールをもう一度送ることができます。", "zh": "请前往登录页面尝试登录，届时可以重新发送确认邮件。", "zh-TW": "請前往登入頁面嘗試登入，屆時可以重新寄送確認信。", "es": "Ve a la página de inicio de sesión e intenta entrar: allí podrás pedir que se envíe de nuevo.", "fr": "Rendez-vous sur la page de connexion et essayez de vous connecter : vous pourrez demander un nouvel envoi.", "de": "Gehen Sie zur Anmeldeseite und versuchen Sie, sich anzumelden. Dort können Sie die E-Mail erneut senden lassen.", "ko": "로그인 화면에서 로그인을 시도하면 확인 이메일을 다시 보낼 수 있습니다.", "ar": "انتقل إلى صفحة تسجيل الدخول وحاول الدخول، وسيُعرض عليك إعادة إرسال الرسالة.", "pt": "Vá para a página de login e tente entrar: lá você poderá pedir o reenvio.", "it": "Vai alla pagina di accesso e prova ad accedere: potrai richiedere un nuovo invio."},
+            btn: {"en": "Go to sign in", "ja": "ログイン画面へ", "zh": "前往登录", "zh-TW": "前往登入", "es": "Ir a iniciar sesión", "fr": "Aller à la connexion", "de": "Zur Anmeldung", "ko": "로그인 화면으로", "ar": "الانتقال إلى تسجيل الدخول", "pt": "Ir para o login", "it": "Vai all’accesso"},
+            regFail: {"en": "Registration failed. Please try again.", "ja": "登録できませんでした。もう一度お試しください。", "zh": "注册失败，请重试。", "zh-TW": "註冊失敗，請重試。", "es": "No se pudo completar el registro. Inténtalo de nuevo.", "fr": "L’inscription a échoué. Veuillez réessayer.", "de": "Die Registrierung ist fehlgeschlagen. Bitte versuchen Sie es erneut.", "ko": "가입하지 못했습니다. 다시 시도해 주세요.", "ar": "تعذّر التسجيل. حاول مرة أخرى.", "pt": "Não foi possível concluir o cadastro. Tente novamente.", "it": "Registrazione non riuscita. Riprova."},
+            conn: {"en": "Could not connect. Please check your connection and try again.", "ja": "接続できませんでした。通信の状態を確かめて、もう一度お試しください。", "zh": "无法连接。请检查网络后重试。", "zh-TW": "無法連線。請檢查網路後重試。", "es": "No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.", "fr": "Connexion impossible. Vérifiez votre connexion et réessayez.", "de": "Verbindung fehlgeschlagen. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.", "ko": "연결할 수 없습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.", "ar": "تعذّر الاتصال. تحقق من اتصالك وحاول مرة أخرى.", "pt": "Não foi possível conectar. Verifique sua conexão e tente novamente.", "it": "Impossibile connettersi. Controlla la connessione e riprova."}
+        };
+        let registerDoneState = null;   // { email, emailSent }
+        function showRegisterDone(email, emailSent) {
+            registerDoneState = { email: email, emailSent: emailSent };
+            const card = document.querySelector('.register-card');
+            Array.from(card.children).forEach(function (el) {
+                if (el.id !== 'registerDone' && !el.classList.contains('register-header')) el.style.display = 'none';
+            });
+            card.querySelectorAll('.register-header h1, .register-header p').forEach(function (el) { el.style.display = 'none'; });
+            document.getElementById('registerDoneIcon').className = emailSent ? 'fas fa-envelope-open-text' : 'fas fa-triangle-exclamation';
+            document.getElementById('registerDoneTitle').textContent = getL(emailSent ? REG_TEXT.doneTitle : REG_TEXT.failTitle);
+            document.getElementById('registerDoneBody').textContent = emailSent ? getL(REG_TEXT.doneBody).replace('{email}', email) : getL(REG_TEXT.failBody);
+            document.getElementById('registerDoneNote').textContent = emailSent ? getL(REG_TEXT.doneNote) : '';
+            document.getElementById('registerDoneBtn').textContent = getL(REG_TEXT.btn);
+            document.getElementById('registerDone').style.display = 'block';
+            window.scrollTo(0, 0);
+        }
+        document.addEventListener('languageChanged', function () {
+            if (registerDoneState) showRegisterDone(registerDoneState.email, registerDoneState.emailSent);
+        });
+
         // Form submission
         document.getElementById('registerForm').addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -828,19 +868,13 @@
                 const data = await response.json();
 
                 if (response.ok) {
-                    if (data.emailSent === false) {
-                        // アカウントは作成済みだが確認メールの送信に失敗（ログイン画面から再送可能）
-                        alert('アカウントを作成しましたが、確認メールの送信に失敗しました。ログイン画面の「確認メールを再送」からお試しください。\n\nYour account was created but the verification email failed to send. Use "Resend verification email" on the login page.');
-                    } else {
-                        alert('確認メールを ' + formData.email + ' に送信しました。\nメール内のリンクをクリックすると登録が完了し、ログインできるようになります。\n（迷惑メールフォルダもご確認ください）\n\nA verification email has been sent. Click the link in the email to activate your account.');
-                    }
-                    window.location.href = 'login.html';
+                    showRegisterDone(formData.email, data.emailSent !== false);
                 } else {
-                    alert(data.error || 'Registration failed. Please try again.');
+                    alert(data.error || getL(REG_TEXT.regFail));
                 }
             } catch (error) {
                 console.error('Registration error:', error);
-                alert('Connection error. Please make sure the server is running.');
+                alert(getL(REG_TEXT.conn));
             }
         });
     </script>
@@ -922,7 +956,7 @@
         document.head.appendChild(s);
     })();
     </script>
-    <script src="../js/email-typo.js?v=202612191023"></script>
+    <script src="../js/email-typo.js?v=202612191035"></script>
     <script>
         // 打ち間違いを入口で拾う。直さず「もしかして」と聞くだけ
         document.addEventListener('DOMContentLoaded', function () {
