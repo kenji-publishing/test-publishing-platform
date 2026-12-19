@@ -114,6 +114,7 @@ test-publishing-platform/
 │   ├── profile.html        # プロフィール
 │   ├── upload.html         # 作品アップロード (価格設定+AI明記+コラボ指定)
 │   ├── editor.html         # テキストエディター（下書きはアカウントに自動保存・複数可）
+│   ├── start-writing.html  # はじめて書く人へ（何を書くか・4つの手順・AIと一緒に書く＋決まり）。文はページ内の SW_TEXT（11言語）
 │   ├── work-detail.html    # 作品詳細 (翻訳/編集依頼ボタン)
 │   ├── agreements.html     # 同意書 (3テンプレート+期限+進捗報告)
 │   ├── manga-translator.html  # マンガ翻訳ウィザード
@@ -219,7 +220,7 @@ test-publishing-platform/
 - **AIが主に書いた作品（本文が「AI生成」「完全AI生成」）は、1人30日で3作品まで**（`backend/config/publishLimits.js`・2026-12-19）。
   「AI不使用」「AIアシスト」・翻訳版（`original_work_id` あり）・下書きは数えない。公開後に消した作品は数える（`works.published_at` で見る）。
   門番は works.js の登録（POST）と編集（PUT）の両方。断るときは429＋目印 `AI_PUBLISH_LIMIT`、画面の文は navbar.js の `apiErrorText()`。
-  **数字を変えたらコンテンツガイドライン8番（10言語）も直すこと**
+  **数字を変えたらコンテンツガイドライン8番（10言語）と start-writing.html の `SW_TEXT`（r2・11言語）も直すこと**
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
 
 ## Key Conventions

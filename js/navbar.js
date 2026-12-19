@@ -102,6 +102,11 @@ var navText = {
         es: 'Soporte', fr: 'Support', de: 'Support',
         ko: '지원', ar: 'الدعم', pt: 'Suporte', it: 'Supporto'
     },
+    startWriting: {
+        en: 'First-time writers', ja: 'はじめて書く人へ', zh: '第一次写作', 'zh-TW': '第一次寫作',
+        es: 'Primera vez', fr: 'Première fois', de: 'Zum ersten Mal schreiben',
+        ko: '처음 쓰는 분께', ar: 'لمن يكتب لأول مرة', pt: 'Primeira vez', it: 'Prima volta'
+    },
     faq: {
         en: 'FAQ', ja: 'よくある質問', zh: '常见问题',
         es: 'Preguntas frecuentes', fr: 'FAQ', de: 'FAQ',
@@ -530,6 +535,7 @@ function _detectActivePage() {
         'translation-status': 'translation-status',
         'messages': 'messages',
         'faq': 'faq',
+        'start-writing': 'start-writing',
         'troubleshoot': 'troubleshoot',
         'contact': 'contact',
         'tickets': 'tickets',
@@ -598,7 +604,7 @@ function renderNavbar(options) {
     var toolsActive = toolsPages.indexOf(activePage) !== -1;
 
     // Support dropdown items
-    var supportPages = ['help', 'faq', 'troubleshoot', 'support', 'contact', 'tickets'];
+    var supportPages = ['help', 'start-writing', 'faq', 'troubleshoot', 'support', 'contact', 'tickets'];
     var supportActive = supportPages.indexOf(activePage) !== -1;
 
     var html = '';
@@ -713,6 +719,7 @@ function renderNavbar(options) {
     html += '<a class="nav-link dropdown-toggle' + (supportActive ? ' active' : '') + '" href="#" role="button" data-bs-toggle="dropdown">';
     html += '<i class="fas fa-headset me-1"></i> <span id="navSupportPC">' + getL(navText.support) + '</span></a>';
     html += '<ul class="dropdown-menu">';
+    html += '<li><a class="dropdown-item" href="' + p('start-writing.html') + '"><i class="fas fa-feather me-2"></i><span id="navStartWritingPC">' + getL(navText.startWriting) + '</span></a></li>';
     html += '<li><a class="dropdown-item" href="' + p('support/help.html') + '"><i class="fas fa-life-ring me-2"></i><span id="navHelpPC">' + getL(navText.help) + '</span></a></li>';
     html += '</ul></li>';
 
@@ -771,6 +778,9 @@ function renderNavbar(options) {
     html += '<li><hr class="dropdown-divider"></li>';
 
     // Support (mobile - flat links)
+    html += '<li class="nav-item">';
+    html += '<a class="nav-link' + ac('start-writing') + '" href="' + p('start-writing.html') + '">';
+    html += '<i class="fas fa-feather me-2"></i><span id="navStartWritingMobile">' + getL(navText.startWriting) + '</span></a></li>';
     html += '<li class="nav-item">';
     html += '<a class="nav-link' + ac('help') + '" href="' + p('support/help.html') + '">';
     html += '<i class="fas fa-life-ring me-2"></i><span id="navHelpMobile">' + getL(navText.help) + '</span></a></li>';
@@ -893,6 +903,7 @@ function updateNavText() {
         navSupportPC: navText.support,
         navFaqPC: navText.faq,
         navHelpPC: navText.help,
+        navStartWritingPC: navText.startWriting,
         navMessagesPC: navText.messages,
         navSignInPC: navText.signIn,
         navGetStartedPC: navText.getStarted,
@@ -911,6 +922,7 @@ function updateNavText() {
         navFindEditorsMobile: navText.findEditors,
         navFaqMobile: navText.faq,
         navHelpMobile: navText.help,
+        navStartWritingMobile: navText.startWriting,
         navMessagesMobile: navText.messages,
         navSignInMobile: navText.signIn,
         navGetStartedMobile: navText.getStarted
