@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612182138">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612191018">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Editor - AuctLect</title>
 
@@ -16,25 +16,25 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
     <!-- Platform CSS -->
-    <link href="../css/variables.css?v=202612182138" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style-new.css?v=202612182138">
-    <link href="../css/components.css?v=202612182138" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612182138" rel="stylesheet">
-    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612182138">
+    <link href="../css/variables.css?v=202612191018" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style-new.css?v=202612191018">
+    <link href="../css/components.css?v=202612191018" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612191018" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612191018">
 
     <!-- 言語ファイル（9言語） -->
-    <script src="../js/lang/ja.js?v=202612182138"></script>
-    <script src="../js/lang/en.js?v=202612182138"></script>
-    <script src="../js/lang/zh.js?v=202612182138"></script>
-    <script src="../js/lang/zh-TW.js?v=202612182138"></script>
-    <script src="../js/lang/es.js?v=202612182138"></script>
-    <script src="../js/lang/fr.js?v=202612182138"></script>
-    <script src="../js/lang/de.js?v=202612182138"></script>
-    <script src="../js/lang/ko.js?v=202612182138"></script>
-    <script src="../js/lang/ar.js?v=202612182138"></script>
-    <script src="../js/lang/pt.js?v=202612182138"></script>
-    <script src="../js/lang/it.js?v=202612182138"></script>
-    <script src="../js/wizard-common.js?v=202612182138"></script>
+    <script src="../js/lang/ja.js?v=202612191018"></script>
+    <script src="../js/lang/en.js?v=202612191018"></script>
+    <script src="../js/lang/zh.js?v=202612191018"></script>
+    <script src="../js/lang/zh-TW.js?v=202612191018"></script>
+    <script src="../js/lang/es.js?v=202612191018"></script>
+    <script src="../js/lang/fr.js?v=202612191018"></script>
+    <script src="../js/lang/de.js?v=202612191018"></script>
+    <script src="../js/lang/ko.js?v=202612191018"></script>
+    <script src="../js/lang/ar.js?v=202612191018"></script>
+    <script src="../js/lang/pt.js?v=202612191018"></script>
+    <script src="../js/lang/it.js?v=202612191018"></script>
+    <script src="../js/wizard-common.js?v=202612191018"></script>
 
     <style>
         :root {
@@ -2225,6 +2225,19 @@
         const ta = document.getElementById('sourceText');
         if (!ta) return;
         ta.value = handoff.text;
+        // 原稿の言語を文字から見当をつける（初期値の日本語のまま英語の原稿を校正に出してしまわないように）
+        try {
+            const sample = handoff.text.slice(0, 2000);
+            const ui = getLang();
+            let guess = null;
+            if (/[\u3040-\u30ff]/.test(sample)) guess = 'ja';
+            else if (/[\uac00-\ud7af]/.test(sample)) guess = 'ko';
+            else if (/[\u0600-\u06ff]/.test(sample)) guess = 'ar';
+            else if (/[\u4e00-\u9fff]/.test(sample)) guess = (ui === 'zh-TW') ? 'zh-TW' : 'zh';
+            else if (/[A-Za-z]/.test(sample)) guess = ['en', 'es', 'fr', 'de', 'pt', 'it'].indexOf(ui) >= 0 ? ui : 'en';
+            const sel = document.getElementById('sourceLang');
+            if (guess && sel && sel.querySelector('option[value="' + guess + '"]')) sel.value = guess;
+        } catch (e) { console.error(e); }
         updateCharCount();
         try { if (typeof goStep === 'function' && currentStep < 2) goStep(2); } catch (e) { console.error(e); }
     });
@@ -2623,8 +2636,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <!-- JSZip: lets us crack open .docx (which is a ZIP) to read the text inside -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="../js/config.js?v=202612182138"></script>
-    <script src="../js/i18n.js?v=202612182138"></script>
-    <script src="../js/navbar.js?v=202612182138"></script>
+    <script src="../js/config.js?v=202612191018"></script>
+    <script src="../js/i18n.js?v=202612191018"></script>
+    <script src="../js/navbar.js?v=202612191018"></script>
 </body>
 </html>
