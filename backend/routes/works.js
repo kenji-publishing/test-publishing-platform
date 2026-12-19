@@ -1523,12 +1523,16 @@ router.put('/:workId', authenticate, async (req, res) => {
             isAiGenerated, aiToolsUsed, previewPercent, currency,
             aiTextUsage, aiCoverUsage, aiTranslationUsage,
             needsTranslationReview,
-            ageRating, contentWarnings, originalWorkId
+            ageRating, contentWarnings, originalWorkId, language
         } = req.body;
 
         const SUPPORTED_CURRENCIES = ['USD', 'JPY', 'EUR', 'GBP', 'KRW', 'CNY', 'BRL', 'SAR'];
         const workCurrency = SUPPORTED_CURRENCIES.includes((currency || '').toUpperCase())
             ? currency.toUpperCase() : null;
+        // 本文の言語。編集画面で選び直せる（以前は送られてきても捨てていて、
+        // 言語を間違えて公開すると直す手段がなかった）。知らない値は無視＝既存のまま
+        const WORK_LANGS = ['en', 'ja', 'zh', 'zh-TW', 'es', 'fr', 'de', 'ko', 'ar', 'pt', 'it'];
+        const workLanguage = WORK_LANGS.includes(language) ? language : null;
         // 送られてこなければ既存値のまま（COALESCE）
         const rating = ageRating === undefined ? null : normalizeAgeRating(ageRating);
         const warnings = contentWarnings === undefined ? null : JSON.stringify(normalizeWarnings(contentWarnings));
@@ -1579,6 +1583,12 @@ router.put('/:workId', authenticate, async (req, res) => {
                  content_warnings = COALESCE($23::jsonb, content_warnings),
                  author_name = COALESCE($24, author_name),
                  needs_translation_review = COALESCE($27::boolean, needs_translation_review),
+                 -- 投稿画面は original_language にも同じ値を入れている。そろっている間は一緒に動かす
+                 -- （AI翻訳などで別の値が入っている版の original_language は触らない）。
+                 -- 右辺の language は更新前の値
+                 original_language = CASE WHEN $28::text IS NOT NULL AND (language IS NULL OR original_language = language)
+                                          THEN $28 ELSE original_language END,
+                 language = COALESCE($28, language),
                  -- 紐づけは「外す」操作もあるためCOALESCEでは扱えない。
                  -- $25 が真のときだけ $26 の値（NULL可）で置き換える
                  original_work_id = CASE WHEN $25::boolean THEN $26::uuid ELSE original_work_id END,
@@ -1597,7 +1607,8 @@ router.put('/:workId', authenticate, async (req, res) => {
                 wordCount, pageCount, req.params.workId, workCurrency,
                 aiText, aiCover, aiTranslation, rating, warnings, workAuthorName,
                 originalId !== undefined, originalId === undefined ? null : originalId,
-                needsTranslationReview === undefined ? null : (needsTranslationReview === true)
+                needsTranslationReview === undefined ? null : (needsTranslationReview === true),
+                workLanguage
             ]
         );
 
