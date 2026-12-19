@@ -214,6 +214,20 @@ var getCurrentLang = getCurrentLanguage;
 // 制裁の対象国からの購入・注文・受取口座の登録を断るときの文（一覧は backend/config/sanctions.js）。
 // 目印が無い・知らない目印のときは、サーバーの文（英語）をそのまま返す
 var API_ERROR_TEXT = {
+    // AIが主に書いた作品の公開数の上限（backend/config/publishLimits.js）。{max}{days}{date} はサーバーの応答から入る
+    AI_PUBLISH_LIMIT: {
+        en: "Works written mainly by AI (“AI-Generated” or “Fully AI-Generated”) are limited to {max} per {days} days. You can publish the next one from {date}. Works you wrote yourself are not limited.",
+        ja: "AIが主に書いた作品（「AI生成」「完全AI生成」）は、{days}日間に{max}作品まで公開できます。次に公開できるのは {date} からです。ご自身で書いた作品に上限はありません。",
+        zh: "主要由AI撰写的作品（“AI生成”“完全AI生成”）每{days}天最多可发布{max}部。下一部可于 {date} 起发布。您亲自撰写的作品不受此限制。",
+        "zh-TW": "主要由AI撰寫的作品（「AI生成」「完全AI生成」）每{days}天最多可發布{max}部。下一部可於 {date} 起發布。您親自撰寫的作品不受此限制。",
+        es: "Las obras escritas principalmente por IA («Generado por IA» o «Totalmente generado por IA») están limitadas a {max} cada {days} días. Podrá publicar la siguiente a partir del {date}. Las obras que usted mismo escribe no tienen límite.",
+        fr: "Les œuvres écrites principalement par l’IA (« Généré par IA » ou « Entièrement généré par IA ») sont limitées à {max} par période de {days} jours. Vous pourrez publier la suivante à partir du {date}. Les œuvres que vous écrivez vous-même ne sont pas limitées.",
+        de: "Werke, die überwiegend von KI geschrieben wurden („KI-generiert“ oder „Vollständig KI-generiert“), sind auf {max} pro {days} Tage begrenzt. Das nächste können Sie ab dem {date} veröffentlichen. Für selbst geschriebene Werke gibt es keine Begrenzung.",
+        ko: "AI가 주로 작성한 작품(‘AI 생성’, ‘완전 AI 생성’)은 {days}일 동안 {max}편까지 공개할 수 있습니다. 다음 작품은 {date}부터 공개할 수 있습니다. 직접 쓰신 작품에는 제한이 없습니다.",
+        ar: "الأعمال التي كتبها الذكاء الاصطناعي بشكل أساسي («مولد بالذكاء الاصطناعي» أو «مولد بالكامل بالذكاء الاصطناعي») محدودة بـ {max} أعمال كل {days} يومًا. يمكنك نشر العمل التالي ابتداءً من {date}. لا يوجد حد للأعمال التي تكتبها بنفسك.",
+        pt: "As obras escritas principalmente por IA («Gerado por IA» ou «Totalmente gerado por IA») estão limitadas a {max} a cada {days} dias. Poderá publicar a próxima a partir de {date}. As obras que você mesmo escreve não têm limite.",
+        it: "Le opere scritte principalmente dall’IA («Generato da IA» o «Completamente generato da IA») sono limitate a {max} ogni {days} giorni. Potrai pubblicare la prossima a partire dal {date}. Le opere che scrivi tu non hanno limiti."
+    },
     REGION_NOT_SUPPORTED: {
         en: 'This service is not available in your country or region.',
         ja: 'お住まいの国・地域では、このサービスをご利用いただけません。',
@@ -244,7 +258,12 @@ function apiErrorText(data) {
     var t = data.code && API_ERROR_TEXT[data.code];
     if (!t) return data.error || '';
     var lang = (typeof getCurrentLanguage === 'function') ? getCurrentLanguage() : 'en';
-    return t[lang] || t.en;
+    var text = t[lang] || (lang === 'zh-TW' && t.zh) || t.en;
+    // 文の中の {max} {days} {date} を、サーバーの応答の値に置き換える
+    return text.replace(/\{(\w+)\}/g, function (m, key) {
+        var k = key === 'date' ? 'nextDate' : key;
+        return (data[k] !== undefined && data[k] !== null) ? String(data[k]) : m;
+    });
 }
 
 function getL(obj) {

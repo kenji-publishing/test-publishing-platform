@@ -216,6 +216,10 @@ test-publishing-platform/
   作家への支払いに使うWiseが、該当国にサービスを提供する事業者の口座を止めるため。購入・無料で入手・AI翻訳や校正の注文は入口で451（`blockSanctionedRegion`）、
   受取口座は登録時に断り、月次の支払いでも `blocked_region` として払わない。**お金を受け取る入口を新しく作ったら、同じ門番を付けること**。
   国はCloudflareの `cf-ipcountry` で見る（分からないときは通す）。すり抜けは決済後にカードの国で確かめて info@ にメール。画面の文は navbar.js の `apiErrorText()`
+- **AIが主に書いた作品（本文が「AI生成」「完全AI生成」）は、1人30日で3作品まで**（`backend/config/publishLimits.js`・2026-12-19）。
+  「AI不使用」「AIアシスト」・翻訳版（`original_work_id` あり）・下書きは数えない。公開後に消した作品は数える（`works.published_at` で見る）。
+  門番は works.js の登録（POST）と編集（PUT）の両方。断るときは429＋目印 `AI_PUBLISH_LIMIT`、画面の文は navbar.js の `apiErrorText()`。
+  **数字を変えたらコンテンツガイドライン8番（10言語）も直すこと**
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
 
 ## Key Conventions

@@ -7,6 +7,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth');
+const { countsTowardAiLimit, checkAiPublishLimit } = require('../config/publishLimits');
 const db = require('../config/database');
 const multer = require('multer');
 
@@ -1410,6 +1411,12 @@ router.post('/', authenticate, async (req, res) => {
         // 翻訳元がさらに翻訳版だった場合は、その大元に付け替えて版の集まりを1つに保つ
         const originalId = await resolveOriginalWork(originalWorkId, req.user.userId, null);
 
+        // AIが主に書いた作品は、公開できる数に上限がある（config/publishLimits.js）
+        if (countsTowardAiLimit(workStatus, aiText, originalId)) {
+            const refused = await checkAiPublishLimit(req.user.userId, null);
+            if (refused) return res.status(refused.status).json(refused.body);
+        }
+
         // Calculate word count
         const textContent = content || '';
         const wordCount = textContent.replace(/\s+/g, ' ').trim().split(/\s+/).length;
@@ -1439,8 +1446,9 @@ router.post('/', authenticate, async (req, res) => {
                     is_ai_generated, ai_tools_used, preview_percent,
                     word_count, page_count, currency, status,
                     ai_text_usage, ai_cover_usage, ai_translation_usage,
-                    age_rating, content_warnings, author_name, original_work_id, needs_translation_review
-                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29)
+                    age_rating, content_warnings, author_name, original_work_id, needs_translation_review,
+                    published_at
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
                  RETURNING *`,
                 [
                     req.user.userId,
@@ -1472,7 +1480,10 @@ router.post('/', authenticate, async (req, res) => {
                     JSON.stringify(warnings),
                     workAuthorName,
                     originalId,
-                    needsTranslationReview === true
+                    needsTranslationReview === true,
+                    // 公開した日。あとで削除しても残り、AIが主に書いた作品の上限
+                    // （config/publishLimits.js）が「消して出し直す」で抜けられないようにする
+                    workStatus === 'published' ? new Date() : null
                 ]
             );
             work = result.rows[0];
@@ -1505,7 +1516,7 @@ router.put('/:workId', authenticate, async (req, res) => {
     try {
         // Check if user is the author
         const checkResult = await db.query(
-            'SELECT author_id FROM works WHERE work_id = $1',
+            'SELECT author_id, status, ai_text_usage, original_work_id FROM works WHERE work_id = $1',
             [req.params.workId]
         );
 
@@ -1549,6 +1560,20 @@ router.put('/:workId', authenticate, async (req, res) => {
         const originalId = originalWorkId === undefined
             ? undefined
             : await resolveOriginalWork(originalWorkId, req.user.userId, req.params.workId);
+
+        // AIが主に書いた作品の上限（config/publishLimits.js）。
+        // この編集で「数に入る作品」に変わるときだけ確かめる（すでに数に入っている作品の手直しは止めない）
+        {
+            const before = checkResult.rows[0];
+            const afterStatus = status || before.status;
+            const afterAi = aiText || before.ai_text_usage;
+            const afterOriginal = originalId === undefined ? before.original_work_id : originalId;
+            if (countsTowardAiLimit(afterStatus, afterAi, afterOriginal)
+                && !countsTowardAiLimit(before.status, before.ai_text_usage, before.original_work_id)) {
+                const refused = await checkAiPublishLimit(req.user.userId, req.params.workId);
+                if (refused) return res.status(refused.status).json(refused.body);
+            }
+        }
 
         // Calculate word count if content changed
         let wordCount = null;
