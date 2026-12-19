@@ -16,6 +16,7 @@ const { sendEmail } = require('../config/email');
 const { loginLimiter, registerLimiter, emailRequestLimiter } = require('../middleware/rateLimits');
 const { OAuth2Client } = require('google-auth-library');
 const { saveAcquisition } = require('../services/acquisition');
+const { buildVerificationEmail, pickLang } = require('../config/verifyEmailText');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:8000';
 
@@ -34,7 +35,7 @@ const RESET_LINK_EXPIRY = 60 * 60 * 1000;       // パスワード再設定リ�
  * メール確認リンクを発行して送信する（登録時・再送時に共用）。
  * トークンの検証は POST /api/auth-magic/verify（bcrypt比較・使い捨て）が担う。
  */
-async function sendVerificationEmail(userId, email, firstName) {
+async function sendVerificationEmail(userId, email, firstName, lang) {
   const token = crypto.randomBytes(32).toString('hex');
   const tokenHash = await bcrypt.hash(token, 10);
   const expiresAt = new Date(Date.now() + VERIFY_LINK_EXPIRY);
@@ -50,22 +51,11 @@ async function sendVerificationEmail(userId, email, firstName) {
     [userId, tokenHash, expiresAt]
   );
 
-  const verifyLink = `${FRONTEND_URL}/pages/verify-email.html?token=${token}&email=${encodeURIComponent(email)}`;
-  return sendEmail(
-    email,
-    'AuctLect メールアドレスの確認 / Verify your email',
-    `${firstName} 様\n\nAuctLectへのご登録ありがとうございます。\n以下のリンクをクリックしてメールアドレスを確認してください（24時間有効）:\n${verifyLink}\n\n心当たりがない場合はこのメールを無視してください。\n\n---\nThank you for registering with AuctLect.\nClick the link below to verify your email (valid for 24 hours):\n${verifyLink}`,
-    `<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2>📚 AuctLect メールアドレスの確認</h2>
-      <p>${firstName} 様</p>
-      <p>AuctLectへのご登録ありがとうございます。<br>下のボタンをクリックしてメールアドレスを確認してください（24時間有効）。</p>
-      <p style="text-align:center; margin: 28px 0;">
-        <a href="${verifyLink}" style="background: #8B7355; color: white; padding: 12px 28px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: bold;">メールアドレスを確認する / Verify Email</a>
-      </p>
-      <p style="color:#666; font-size: 13px;">ボタンが押せない場合はこちらのURLを開いてください:<br><a href="${verifyLink}">${verifyLink}</a></p>
-      <p style="color:#666; font-size: 13px;">心当たりがない場合はこのメールを無視してください。 / If you didn't create this account, please ignore this email.</p>
-    </div>`
-  );
+  // 登録した人の言語で送る。リンクにも言語を付ける（別の端末で開いても同じ言語で出るように）
+  const l = pickLang(lang);
+  const verifyLink = `${FRONTEND_URL}/pages/verify-email.html?token=${token}&email=${encodeURIComponent(email)}&lang=${l}`;
+  const mail = buildVerificationEmail(l, firstName, verifyLink);
+  return sendEmail(email, mail.subject, mail.text, mail.html);
 }
 
 /**
@@ -95,6 +85,8 @@ router.post('/register',
       }
 
       const { email, password, firstName, lastName, role, penName, country, acquisition } = req.body;
+      // 登録画面で選んだ言語（知らない値は英語）。確認メールの言語になり、アカウントにも保存する
+      const lang = pickLang(req.body.preferredLanguage);
 
       // Check if user already exists
       const existingUser = await db.query(
@@ -114,10 +106,10 @@ router.post('/register',
       
       // Create user with role
       const result = await db.query(
-        `INSERT INTO users (email, password_hash, first_name, last_name, pen_name, country_code, role)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO users (email, password_hash, first_name, last_name, pen_name, country_code, role, preferred_language)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING user_id, email, first_name, last_name, pen_name, role, created_at`,
-        [email, passwordHash, firstName, lastName, penName || null, country || null, role || 'reader']
+        [email, passwordHash, firstName, lastName, penName || null, country || null, role || 'reader', lang]
       );
       
       const user = result.rows[0];
@@ -140,7 +132,7 @@ router.post('/register',
       // 送信失敗でもアカウントは作成済み — ログイン画面の「確認メールを再送」から再送できる
       let emailResult = { success: false };
       try {
-        emailResult = await sendVerificationEmail(user.user_id, user.email, user.first_name);
+        emailResult = await sendVerificationEmail(user.user_id, user.email, user.first_name, lang);
       } catch (e) {
         console.error('Verification email failed:', e.message);
       }
@@ -432,13 +424,14 @@ router.post('/resend-verification',
       }
       const { email } = req.body;
       const result = await db.query(
-        `SELECT user_id, email, first_name, email_verified FROM users
+        `SELECT user_id, email, first_name, email_verified, preferred_language FROM users
          WHERE email = $1 AND account_status = 'active'`,
         [email]
       );
       const user = result.rows[0];
       if (user && !user.email_verified) {
-        await sendVerificationEmail(user.user_id, user.email, user.first_name);
+        // いま見ている画面の言語（lang）を優先し、無ければアカウントの言語
+        await sendVerificationEmail(user.user_id, user.email, user.first_name, pickLang(req.body.lang, user.preferred_language));
       }
       res.json(genericResponse);
     } catch (error) {

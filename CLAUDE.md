@@ -201,6 +201,8 @@ test-publishing-platform/
   `authenticate` は毎回DBで「有効なアカウントか・いまの役割」を確かめる（トークンに書かれた role は使わない）。ルートごとに独自の認証を書かないこと
 - **`/api/auth-magic/register` と `/recover/*` は2026-11-28に閉じた（410）。** role を確かめずに保存していて管理者になれた／秘密の質問でメールを書き換えられた。復活させないこと。
   登録は `/api/auth/register` だけ、復旧はパスワード再設定とメールでログインだけ
+- **確認メールは登録した人の言語で送る**（文は `backend/config/verifyEmailText.js`・11言語）。リンクに `&lang=` が付き、開いた先の verify-email.html もその言語で出る。
+  登録画面・ログイン画面・確認ページの案内は各ページ内の `REG_TEXT` / `LOGIN_TEXT` / `V_TEXT`。文を足すときは11言語とも揃えること
 - **500の応答に `error.message` を入れない。** `require('../utils/internalError')(error)` を使う（本番は決まった文だけ返し、中身は pm2 のログへ）
 - **パスワードを変えると、それより前のログインはすべて切れる**（`users.password_changed_at`・migration 063）。変更した本人には新しい証明を返し、画面が保存し直す
 - **外部の部品（別のCDN・Stripe.js など）をページに足すときは、`deploy/nginx-auctlect.conf` の `$site_csp` にも足す。** 足し忘れるとその部品だけ黙って読み込まれない。

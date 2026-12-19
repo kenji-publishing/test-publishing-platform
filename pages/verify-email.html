@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title data-i18n="verifyEmail.pageTitle">メールアドレスの確認 - AuctLect</title>
-    <script src="../js/config.js?v=202612191037"></script>
-    <link rel="icon" href="../favicon.svg?v=202612191037" type="image/svg+xml">
+    <script src="../js/config.js?v=202612191040"></script>
+    <link rel="icon" href="../favicon.svg?v=202612191040" type="image/svg+xml">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../css/variables.css?v=202612191037" rel="stylesheet">
-    <link href="../css/style-new.css?v=202612191037" rel="stylesheet">
-    <link href="../css/components.css?v=202612191037" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612191037" rel="stylesheet">
-    <link href="../css/mobile-fixes.css?v=202612191037" rel="stylesheet">
+    <link href="../css/variables.css?v=202612191040" rel="stylesheet">
+    <link href="../css/style-new.css?v=202612191040" rel="stylesheet">
+    <link href="../css/components.css?v=202612191040" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612191040" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202612191040" rel="stylesheet">
     <style>
         .verify-wrap { max-width: 520px; margin: 8vh auto; padding: 0 1rem; }
         .verify-card { background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 2.5rem 2rem; text-align: center; }
@@ -33,43 +33,102 @@
     <main class="verify-wrap">
         <div class="verify-card" id="verifyCard">
             <div class="verify-icon wait"><i class="fas fa-spinner fa-spin"></i></div>
-            <h1 id="vTitle">メールアドレスを確認しています...</h1>
-            <p id="vDesc">しばらくお待ちください。 / Verifying your email...</p>
+            <h1 id="vTitle"></h1>
+            <p id="vDesc"></p>
             <div class="verify-actions" id="vActions" style="display:none;"></div>
         </div>
     </main>
 
     <div id="footer-container"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612191037"></script>
-    <script src="../js/navbar.js?v=202612191037"></script>
-    <script src="../js/lang/ja.js?v=202612191037"></script>
-    <script src="../js/lang/en.js?v=202612191037"></script>
     <script>
-        function show(state, title, desc, actionsHtml) {
-            var iconMap = { ok: '<i class="fas fa-circle-check"></i>', ng: '<i class="fas fa-circle-xmark"></i>', wait: '<i class="fas fa-spinner fa-spin"></i>' };
-            document.querySelector('.verify-icon').className = 'verify-icon ' + state;
-            document.querySelector('.verify-icon').innerHTML = iconMap[state];
-            document.getElementById('vTitle').textContent = title;
-            document.getElementById('vDesc').innerHTML = desc;
+        // メールのリンクに付いている言語（&lang=）。この端末でまだ言語を選んでいなければ、それで表示する
+        (function () {
+            try {
+                var l = new URLSearchParams(window.location.search).get('lang');
+                var ok = ['en', 'ja', 'zh', 'zh-TW', 'es', 'fr', 'de', 'ko', 'ar', 'pt', 'it'];
+                if (l && ok.indexOf(l) >= 0 && !localStorage.getItem('preferredLanguage')) localStorage.setItem('preferredLanguage', l);
+            } catch (e) {}
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/i18n.js?v=202612191040"></script>
+    <script src="../js/navbar.js?v=202612191040"></script>
+    <script src="../js/lang/ja.js?v=202612191040"></script>
+    <script src="../js/lang/en.js?v=202612191040"></script>
+    <script>
+        // 表示する文（11言語）。textContent で入れる
+        const V_TEXT = {
+            checkingTitle: {"en": "Confirming your email address…", "ja": "メールアドレスを確認しています…", "zh": "正在确认您的邮箱…", "zh-TW": "正在確認您的信箱…", "es": "Confirmando tu correo…", "fr": "Confirmation de votre adresse e-mail…", "de": "Ihre E-Mail-Adresse wird bestätigt…", "ko": "이메일 주소를 확인하고 있습니다…", "ar": "جارٍ تأكيد بريدك الإلكتروني…", "pt": "Confirmando seu e-mail…", "it": "Conferma dell’indirizzo email in corso…"},
+            checkingDesc: {"en": "Please wait a moment.", "ja": "しばらくお待ちください。", "zh": "请稍候。", "zh-TW": "請稍候。", "es": "Espera un momento.", "fr": "Veuillez patienter un instant.", "de": "Bitte warten Sie einen Moment.", "ko": "잠시만 기다려 주세요.", "ar": "يرجى الانتظار لحظة.", "pt": "Aguarde um momento.", "it": "Attendi un momento."},
+            badTitle: {"en": "This link is not complete", "ja": "リンクが正しくありません", "zh": "链接不完整", "zh-TW": "連結不完整", "es": "El enlace está incompleto", "fr": "Ce lien est incomplet", "de": "Dieser Link ist unvollständig", "ko": "링크가 올바르지 않습니다", "ar": "الرابط غير مكتمل", "pt": "O link está incompleto", "it": "Il link è incompleto"},
+            badDesc: {"en": "Please open the link in the email exactly as it is.", "ja": "メールの中のリンクをそのまま開いてください。", "zh": "请直接打开邮件中的链接。", "zh-TW": "請直接開啟信中的連結。", "es": "Abre el enlace del correo tal como aparece.", "fr": "Ouvrez le lien de l’e-mail tel quel.", "de": "Bitte öffnen Sie den Link aus der E-Mail unverändert.", "ko": "이메일에 있는 링크를 그대로 열어 주세요.", "ar": "افتح الرابط الموجود في الرسالة كما هو.", "pt": "Abra o link do e-mail exatamente como está.", "it": "Apri il link dell’email così com’è."},
+            okTitle: {"en": "Your email address is confirmed", "ja": "メールアドレスを確認しました", "zh": "邮箱已确认", "zh-TW": "信箱已確認", "es": "Tu correo está confirmado", "fr": "Votre adresse e-mail est confirmée", "de": "Ihre E-Mail-Adresse ist bestätigt", "ko": "이메일 주소가 확인되었습니다", "ar": "تم تأكيد بريدك الإلكتروني", "pt": "Seu e-mail foi confirmado", "it": "Il tuo indirizzo email è confermato"},
+            okDesc: {"en": "Welcome to AuctLect. You will be taken to the next page in a moment.", "ja": "AuctLectへようこそ。まもなく次の画面へ移動します。", "zh": "欢迎来到AuctLect。即将跳转到下一页。", "zh-TW": "歡迎來到AuctLect。即將前往下一頁。", "es": "Te damos la bienvenida a AuctLect. En un momento pasarás a la siguiente página.", "fr": "Bienvenue sur AuctLect. Vous allez être redirigé dans un instant.", "de": "Willkommen bei AuctLect. Sie werden gleich weitergeleitet.", "ko": "AuctLect에 오신 것을 환영합니다. 곧 다음 화면으로 이동합니다.", "ar": "مرحبًا بك في AuctLect. سيتم نقلك إلى الصفحة التالية بعد لحظات.", "pt": "Boas-vindas ao AuctLect. Em instantes você irá para a próxima página.", "it": "Ti diamo il benvenuto su AuctLect. Tra un momento passerai alla pagina successiva."},
+            btnNext: {"en": "Continue", "ja": "次へ進む", "zh": "继续", "zh-TW": "繼續", "es": "Continuar", "fr": "Continuer", "de": "Weiter", "ko": "계속", "ar": "متابعة", "pt": "Continuar", "it": "Continua"},
+            expTitle: {"en": "This link is no longer valid", "ja": "確認リンクが無効か期限切れです", "zh": "链接已失效", "zh-TW": "連結已失效", "es": "Este enlace ya no es válido", "fr": "Ce lien n’est plus valide", "de": "Dieser Link ist nicht mehr gültig", "ko": "링크가 더 이상 유효하지 않습니다", "ar": "هذا الرابط لم يعد صالحًا", "pt": "Este link não é mais válido", "it": "Questo link non è più valido"},
+            expDesc: {"en": "It has expired (24 hours) or has already been used. You can have a new one sent.", "ja": "有効期限（24時間）が切れているか、すでに使われています。新しいメールを送ることができます。", "zh": "链接已超过24小时或已被使用。您可以重新发送确认邮件。", "zh-TW": "連結已超過24小時或已被使用。您可以重新寄送確認信。", "es": "Ha caducado (24 horas) o ya se ha usado. Puedes pedir que se envíe uno nuevo.", "fr": "Il a expiré (24 heures) ou a déjà été utilisé. Vous pouvez en demander un nouveau.", "de": "Er ist abgelaufen (24 Stunden) oder wurde bereits verwendet. Sie können einen neuen anfordern.", "ko": "유효 시간(24시간)이 지났거나 이미 사용되었습니다. 새 이메일을 받을 수 있습니다.", "ar": "انتهت صلاحيته (24 ساعة) أو سبق استخدامه. يمكنك طلب رابط جديد.", "pt": "Ele expirou (24 horas) ou já foi usado. Você pode pedir um novo.", "it": "È scaduto (24 ore) o è già stato usato. Puoi richiederne uno nuovo."},
+            failTitle: {"en": "We could not confirm your email address", "ja": "確認できませんでした", "zh": "确认失败", "zh-TW": "確認失敗", "es": "No pudimos confirmar tu correo", "fr": "La confirmation a échoué", "de": "Die Bestätigung ist fehlgeschlagen", "ko": "확인하지 못했습니다", "ar": "تعذّر تأكيد بريدك الإلكتروني", "pt": "Não foi possível confirmar seu e-mail", "it": "Conferma non riuscita"},
+            failDesc: {"en": "There was a connection problem. Please try again in a little while.", "ja": "通信の問題が起きました。少し時間をおいて、もう一度お試しください。", "zh": "网络出现问题。请稍后再试。", "zh-TW": "網路出現問題。請稍後再試。", "es": "Hubo un problema de conexión. Inténtalo de nuevo en unos minutos.", "fr": "Un problème de connexion est survenu. Réessayez dans quelques instants.", "de": "Es gab ein Verbindungsproblem. Bitte versuchen Sie es später noch einmal.", "ko": "연결에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.", "ar": "حدثت مشكلة في الاتصال. حاول مرة أخرى بعد قليل.", "pt": "Houve um problema de conexão. Tente novamente em alguns minutos.", "it": "Si è verificato un problema di connessione. Riprova tra poco."},
+            btnResend: {"en": "Send the email again", "ja": "確認メールをもう一度送る", "zh": "重新发送确认邮件", "zh-TW": "重新寄送確認信", "es": "Enviar el correo de nuevo", "fr": "Renvoyer l’e-mail", "de": "E-Mail erneut senden", "ko": "확인 이메일 다시 보내기", "ar": "إعادة إرسال الرسالة", "pt": "Reenviar o e-mail", "it": "Invia di nuovo l’email"},
+            btnLogin: {"en": "Go to sign in", "ja": "ログイン画面へ", "zh": "前往登录", "zh-TW": "前往登入", "es": "Ir a iniciar sesión", "fr": "Aller à la connexion", "de": "Zur Anmeldung", "ko": "로그인 화면으로", "ar": "الانتقال إلى تسجيل الدخول", "pt": "Ir para o login", "it": "Vai all’accesso"},
+            resent: {"en": "We sent the confirmation email again. Please check your inbox and your spam folder.", "ja": "確認メールをもう一度送りました。受信トレイと迷惑メールフォルダをご確認ください。", "zh": "确认邮件已重新发送。请查看收件箱和垃圾邮件文件夹。", "zh-TW": "確認信已重新寄出。請查看收件匣和垃圾郵件匣。", "es": "Hemos enviado de nuevo el correo de confirmación. Revisa tu bandeja de entrada y la carpeta de spam.", "fr": "L’e-mail de confirmation a été renvoyé. Vérifiez votre boîte de réception et vos courriers indésirables.", "de": "Die Bestätigungs-E-Mail wurde erneut gesendet. Bitte prüfen Sie Posteingang und Spam-Ordner.", "ko": "확인 이메일을 다시 보냈습니다. 받은편지함과 스팸함을 확인해 주세요.", "ar": "أعدنا إرسال رسالة التأكيد. تحقق من صندوق الوارد ومجلد الرسائل غير المرغوب فيها.", "pt": "Reenviamos o e-mail de confirmação. Verifique a caixa de entrada e a pasta de spam.", "it": "Abbiamo inviato di nuovo l’email di conferma. Controlla la posta in arrivo e la cartella spam."},
+            resendFail: {"en": "The email could not be sent again. Please try again in a little while.", "ja": "もう一度送ることができませんでした。少し時間をおいてお試しください。", "zh": "重新发送失败。请稍后再试。", "zh-TW": "重新寄送失敗。請稍後再試。", "es": "No se pudo reenviar el correo. Inténtalo de nuevo en unos minutos.", "fr": "L’e-mail n’a pas pu être renvoyé. Réessayez dans quelques instants.", "de": "Die E-Mail konnte nicht erneut gesendet werden. Bitte versuchen Sie es später noch einmal.", "ko": "다시 보내지 못했습니다. 잠시 후 다시 시도해 주세요.", "ar": "تعذّرت إعادة الإرسال. حاول مرة أخرى بعد قليل.", "pt": "Não foi possível reenviar o e-mail. Tente novamente em alguns minutos.", "it": "Non è stato possibile inviare di nuovo l’email. Riprova tra poco."},
+            tooMany: {"en": "Too many attempts. Please wait a while and try again.", "ja": "回数が多すぎます。しばらく待ってからお試しください。", "zh": "请求过于频繁。请稍候再试。", "zh-TW": "請求過於頻繁。請稍候再試。", "es": "Demasiados intentos. Espera un momento e inténtalo de nuevo.", "fr": "Trop de tentatives. Patientez un moment puis réessayez.", "de": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.", "ko": "요청이 너무 많습니다. 잠시 기다렸다가 다시 시도해 주세요.", "ar": "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.", "pt": "Muitas tentativas. Aguarde um pouco e tente novamente.", "it": "Troppi tentativi. Attendi un momento e riprova."}
+        };
+
+        var vState = 'checking';   // checking / bad / ok / expired / fail
+        var vEmail = '';
+
+        // いまの状態を、いまの言語で描く（言語を切り替えたときも呼ぶ）
+        function render() {
+            var t = function (k) { return getL(V_TEXT[k]); };
+            var map = {
+                checking: ['wait', 'checkingTitle', 'checkingDesc', []],
+                bad:      ['ng', 'badTitle', 'badDesc', ['login']],
+                ok:       ['ok', 'okTitle', 'okDesc', ['next']],
+                expired:  ['ng', 'expTitle', 'expDesc', ['resend', 'login']],
+                fail:     ['ng', 'failTitle', 'failDesc', ['login']]
+            }[vState];
+            var iconMap = { ok: 'fas fa-circle-check', ng: 'fas fa-circle-xmark', wait: 'fas fa-spinner fa-spin' };
+            var icon = document.querySelector('.verify-icon');
+            icon.className = 'verify-icon ' + map[0];
+            icon.innerHTML = '<i class="' + iconMap[map[0]] + '"></i>';
+            document.getElementById('vTitle').textContent = t(map[1]);
+            document.getElementById('vDesc').textContent = t(map[2]);
             var actions = document.getElementById('vActions');
-            if (actionsHtml) { actions.innerHTML = actionsHtml; actions.style.display = 'flex'; }
-            else { actions.style.display = 'none'; }
+            actions.innerHTML = '';
+            map[3].forEach(function (kind) {
+                var el;
+                if (kind === 'resend') {
+                    el = document.createElement('button');
+                    el.className = 'btn btn-custom';
+                    el.textContent = t('btnResend');
+                    el.addEventListener('click', function () { resendVerification(vEmail); });
+                } else {
+                    el = document.createElement('a');
+                    el.href = kind === 'next' ? 'dashboard.html' : 'login.html';
+                    el.className = kind === 'next' ? 'btn btn-custom' : 'btn btn-soft-custom';
+                    el.textContent = t(kind === 'next' ? 'btnNext' : 'btnLogin');
+                }
+                actions.appendChild(el);
+            });
+            actions.style.display = map[3].length ? 'flex' : 'none';
         }
+        function setState(s) { vState = s; render(); }
+        document.addEventListener('languageChanged', render);
 
         async function resendVerification(email) {
             try {
                 var resp = await fetch((window.API_ORIGIN || '') + '/api/auth/resend-verification', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: email })
+                    body: JSON.stringify({ email: email, lang: getCurrentLanguage() })
                 });
-                var data = await resp.json();
-                if (resp.status === 429) { alert(data.error || 'Too many requests'); return; }
-                alert('確認メールを再送しました。受信トレイ（迷惑メールフォルダも）をご確認ください。\nA new verification email has been sent.');
+                if (resp.status === 429) { alert(getL(V_TEXT.tooMany)); return; }
+                alert(getL(resp.ok ? V_TEXT.resent : V_TEXT.resendFail));
             } catch (e) {
-                alert('再送に失敗しました: ' + e.message);
+                alert(getL(V_TEXT.resendFail));
             }
         }
 
@@ -77,13 +136,10 @@
             var params = new URLSearchParams(window.location.search);
             var token = params.get('token');
             var email = params.get('email');
+            vEmail = email || '';
+            render();
 
-            if (!token || !email) {
-                show('ng', 'リンクが正しくありません',
-                    '確認リンクが不完全です。メール内のリンクをそのまま開いてください。<br>The verification link is incomplete.',
-                    '<a href="login.html" class="btn btn-soft-custom">ログインへ / Log in</a>');
-                return;
-            }
+            if (!token || !email) { setState('bad'); return; }
 
             try {
                 var resp = await fetch((window.API_ORIGIN || '') + '/api/auth-magic/verify', {
@@ -103,20 +159,14 @@
                         lastName: data.user.lastName,
                         role: data.user.role
                     }));
-                    show('ok', 'メールアドレスを確認しました！',
-                        'ようこそAuctLectへ。まもなくダッシュボードへ移動します。<br>Your email is verified. Redirecting...',
-                        '<a href="dashboard.html" class="btn btn-custom">ダッシュボードへ / Go to dashboard</a>');
+                    setState('ok');
                     setTimeout(function () { window.location.href = 'dashboard.html'; }, 2500);
                 } else {
-                    show('ng', '確認リンクが無効か期限切れです',
-                        'リンクの有効期限（24時間）が切れているか、既に使用されています。<br>The link is invalid or expired. You can request a new one.',
-                        '<button class="btn btn-custom" onclick="resendVerification(' + JSON.stringify(email).replace(/"/g, '&quot;') + ')">確認メールを再送 / Resend email</button>' +
-                        '<a href="login.html" class="btn btn-soft-custom">ログインへ / Log in</a>');
+                    setState('expired');
                 }
             } catch (e) {
-                show('ng', '確認に失敗しました',
-                    '通信エラーが発生しました。時間をおいて再度お試しください。<br>' + e.message,
-                    '<a href="login.html" class="btn btn-soft-custom">ログインへ / Log in</a>');
+                console.error('Verify error:', e);
+                setState('fail');
             }
         });
     </script>
