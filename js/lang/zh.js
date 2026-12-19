@@ -86,7 +86,7 @@ window.translations.zh = {
         },
         cta: {
             title: '准备好了吗？',
-            subtitle: '加入创作者',
+            subtitle: '创建账户免费。',
             createAccount: '创建免费账户',
             browseWorks: '浏览作品',
             goToDashboard: '前往控制台'
@@ -156,7 +156,7 @@ window.translations.zh = {
     },
     register: {
         title: '创建账户',
-        subtitle: '加入全球创作者',
+        subtitle: '用10种语言阅读、写作和出版',
         roles: {
             reader: '读者',
             readerDesc: '发现故事',

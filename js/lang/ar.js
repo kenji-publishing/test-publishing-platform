@@ -86,7 +86,7 @@ window.translations.ar = {
         },
         cta: {
             title: 'هل أنت مستعد للبدء؟',
-            subtitle: 'انضم إلى آلاف المبدعين.',
+            subtitle: 'إنشاء الحساب مجاني.',
             createAccount: 'إنشاء حساب مجاني',
             browseWorks: 'تصفح الأعمال',
             goToDashboard: 'الذهاب إلى لوحة التحكم'
@@ -156,7 +156,7 @@ window.translations.ar = {
     },
     register: {
         title: 'إنشاء حساب',
-        subtitle: 'انضم إلى الآلاف حول العالم',
+        subtitle: 'اقرأ واكتب وانشر بعشر لغات',
         roles: {
             reader: 'قارئ',
             readerDesc: 'اكتشف القصص',

@@ -86,7 +86,7 @@ window.translations.ja = {
         },
         cta: {
             title: '始める準備はできましたか？',
-            subtitle: 'クリエイターに参加',
+            subtitle: 'アカウントの作成は無料です。',
             createAccount: '無料アカウント作成',
             browseWorks: '作品を探す',
             goToDashboard: 'ダッシュボードへ'
@@ -156,7 +156,7 @@ window.translations.ja = {
     },
     register: {
         title: 'アカウント作成',
-        subtitle: '世界中の読者と参加',
+        subtitle: '10言語で読む・書く・出版する',
         roles: {
             reader: '読者',
             readerDesc: '物語を発見',

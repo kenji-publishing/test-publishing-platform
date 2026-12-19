@@ -86,7 +86,7 @@ window.translations.en = {
         },
         cta: {
             title: 'Ready to Start?',
-            subtitle: 'Join thousands of creators.',
+            subtitle: 'It\'s free to create an account.',
             createAccount: 'Create Free Account',
             browseWorks: 'Browse Works',
             goToDashboard: 'Go to Dashboard'
@@ -156,7 +156,7 @@ window.translations.en = {
     },
     register: {
         title: 'Create Account',
-        subtitle: 'Join thousands worldwide',
+        subtitle: 'Read, write and publish in 10 languages',
         roles: {
             reader: 'Reader',
             readerDesc: 'Discover stories',

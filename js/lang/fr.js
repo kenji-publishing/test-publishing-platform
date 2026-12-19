@@ -86,7 +86,7 @@ window.translations.fr = {
         },
         cta: {
             title: 'Prêt à Commencer ?',
-            subtitle: 'Rejoignez des milliers de créateurs.',
+            subtitle: 'La création d\'un compte est gratuite.',
             createAccount: 'Créer un Compte Gratuit',
             browseWorks: 'Parcourir les Œuvres',
             goToDashboard: 'Aller au tableau de bord'
@@ -156,7 +156,7 @@ window.translations.fr = {
     },
     register: {
         title: 'Créer un Compte',
-        subtitle: 'Rejoignez des milliers dans le monde',
+        subtitle: 'Lisez, écrivez et publiez en 10 langues',
         roles: {
             reader: 'Lecteur',
             readerDesc: 'Découvrez des histoires',

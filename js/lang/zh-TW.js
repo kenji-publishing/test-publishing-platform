@@ -86,7 +86,7 @@ window.translations['zh-TW'] = {
         },
         "cta": {
             "title": "準備好了嗎？",
-            "subtitle": "加入創作者",
+            "subtitle": "建立帳戶免費。",
             "createAccount": "建立免費帳戶",
             "browseWorks": "瀏覽作品",
             "goToDashboard": "前往控制台"
@@ -111,7 +111,7 @@ window.translations['zh-TW'] = {
     },
     "register": {
         "title": "建立帳戶",
-        "subtitle": "加入全球創作者",
+        "subtitle": "用10種語言閱讀、寫作和出版",
         "roles": {
             "reader": "讀者",
             "readerDesc": "發現故事",

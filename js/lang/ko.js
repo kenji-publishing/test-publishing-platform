@@ -86,7 +86,7 @@ window.translations.ko = {
         },
         cta: {
             title: '시작할 준비가 되셨나요?',
-            subtitle: '수천 명의 크리에이터와 함께하세요.',
+            subtitle: '계정 만들기는 무료입니다.',
             createAccount: '무료 계정 만들기',
             browseWorks: '작품 둘러보기',
             goToDashboard: '대시보드로 이동'
@@ -156,7 +156,7 @@ window.translations.ko = {
     },
     register: {
         title: '계정 만들기',
-        subtitle: '전 세계 수천 명과 함께하세요',
+        subtitle: '10개 언어로 읽고, 쓰고, 출판하세요',
         roles: {
             reader: '독자',
             readerDesc: '이야기 발견하기',

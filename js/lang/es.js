@@ -86,7 +86,7 @@ window.translations.es = {
         },
         cta: {
             title: '¿Listo para Empezar?',
-            subtitle: 'Únete a miles de creadores.',
+            subtitle: 'Crear una cuenta es gratis.',
             createAccount: 'Crear Cuenta Gratis',
             browseWorks: 'Explorar Obras',
             goToDashboard: 'Ir al Panel'
@@ -156,7 +156,7 @@ window.translations.es = {
     },
     register: {
         title: 'Crear Cuenta',
-        subtitle: 'Únete a miles en todo el mundo',
+        subtitle: 'Lee, escribe y publica en 10 idiomas',
         roles: {
             reader: 'Lector',
             readerDesc: 'Descubre historias',
