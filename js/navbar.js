@@ -103,9 +103,9 @@ var navText = {
         ko: '지원', ar: 'الدعم', pt: 'Suporte', it: 'Supporto'
     },
     startWriting: {
-        en: 'First-time writers', ja: 'はじめて書く人へ', zh: '第一次写作', 'zh-TW': '第一次寫作',
-        es: 'Primera vez', fr: 'Première fois', de: 'Zum ersten Mal schreiben',
-        ko: '처음 쓰는 분께', ar: 'لمن يكتب لأول مرة', pt: 'Primeira vez', it: 'Prima volta'
+        en: 'Your first book', ja: 'はじめて本を書く人へ', zh: '第一次写书', 'zh-TW': '第一次寫書',
+        es: 'Tu primer libro', fr: 'Votre premier livre', de: 'Ihr erstes Buch',
+        ko: '처음 책을 쓰는 분께', ar: 'لمن يكتب كتابه الأول', pt: 'Seu primeiro livro', it: 'Il tuo primo libro'
     },
     faq: {
         en: 'FAQ', ja: 'よくある質問', zh: '常见问题',

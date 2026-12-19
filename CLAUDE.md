@@ -114,7 +114,7 @@ test-publishing-platform/
 │   ├── profile.html        # プロフィール
 │   ├── upload.html         # 作品アップロード (価格設定+AI明記+コラボ指定)
 │   ├── editor.html         # テキストエディター（下書きはアカウントに自動保存・複数可）
-│   ├── start-writing.html  # はじめて書く人へ（何を書くか・4つの手順・AIと一緒に書く＋決まり）。文はページ内の SW_TEXT（11言語）
+│   ├── start-writing.html  # はじめて本を書く人へ（何を書くか・お題12個・4つの手順・AIと一緒に書く＋決まり）。文はページ内の SW_TEXT（11言語）
 │   ├── work-detail.html    # 作品詳細 (翻訳/編集依頼ボタン)
 │   ├── agreements.html     # 同意書 (3テンプレート+期限+進捗報告)
 │   ├── manga-translator.html  # マンガ翻訳ウィザード
