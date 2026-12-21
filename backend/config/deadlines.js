@@ -30,6 +30,30 @@ const ONE_OFF = [
     remind: [14, 7, 1, 0],
   },
   {
+    id: 'ico-reply-2027-01',
+    date: '2027-01-11',
+    title: 'ICOからの返事が届いているか確かめる（案件番号 IC-620317-M8M7）',
+    what: '2026年12月19日に、個人の作家へ声をかけてよいか（PECR）を ICO にたずねました。'
+       + '返事の目安は7日以内でしたが、窓口が 12/24〜1/4 は休みです。届くまで個人あての英語の声かけは止めています。',
+    how: 'info@auctlect.com の受信トレイと迷惑メールを「IC-620317-M8M7」で探してください。'
+       + '届いていたら、英語のまま Claude に見せてください。届いていなければ、受付メールに返信する形で進み具合をたずねます（文は Claude が用意します）。'
+       + '返事を Claude に見せたら、このお知らせは止まります。',
+    remind: [0],
+    overdue: true,
+  },
+  {
+    id: 'hmrc-clearance-reply-2027-01',
+    date: '2027-01-18',
+    title: 'HMRCからの返事が届いているか確かめる（海外の作家への支払いと天引き）',
+    what: '2026年12月21日に、海外に住む作家への支払いから所得税を天引きする必要があるかを HMRC（Non-Statutory Clearance）にたずねました。'
+       + '返事は通常28日以内です。HMRC から追加の質問が来た場合は、その手紙の日付から30日以内に答えないと打ち切られることがあります。',
+    how: 'info@auctlect.com の受信トレイと迷惑メールを「HMRC」「Clearance」で探してください。'
+       + '届いていたら、英語のまま Claude に見せてください。届いていなければ nonstatutoryclearanceteam.hmrc@hmrc.gov.uk に進み具合をたずねます（文は Claude が用意します）。'
+       + '返事を Claude に見せたら、このお知らせは止まります。',
+    remind: [0],
+    overdue: true,
+  },
+  {
     id: 'myco-payment-2027',
     date: '2027-03-31',
     title: 'MYCO（登記住所）の支払い方法を個人カード → Starling に変更',
