@@ -256,6 +256,309 @@ var API_ERROR_TEXT = {
         ar: 'لا يمكننا إرسال المدفوعات إلى حسابات مصرفية في هذا البلد أو هذه المنطقة.',
         pt: 'Não podemos enviar pagamentos para contas bancárias neste país ou região.',
         it: 'Non possiamo inviare pagamenti a conti bancari in questo paese o regione.'
+    },
+
+    // ↓ よく出るエラー（ログイン・登録・公開・購入・AIツール）。目印はサーバーが付ける:
+    //   各ルートが直接付けるものと、backend/config/errorCodes.js の表が英語の文から付けるもの。
+    //   文を足すときは11言語とも揃えること
+    AUTH_REQUIRED: {
+        en: "Please sign in to continue.",
+        ja: "続けるには、ログインしてください。",
+        zh: "请先登录后再继续。",
+        "zh-TW": "請先登入後再繼續。",
+        es: "Inicie sesión para continuar.",
+        fr: "Veuillez vous connecter pour continuer.",
+        de: "Bitte melden Sie sich an, um fortzufahren.",
+        ko: "계속하려면 로그인해 주세요.",
+        ar: "يرجى تسجيل الدخول للمتابعة.",
+        pt: "Faça login para continuar.",
+        it: "Accedi per continuare."
+    },
+    SESSION_EXPIRED: {
+        en: "Your session has expired. Please sign in again.",
+        ja: "ログインの有効期限が切れました。もう一度ログインしてください。",
+        zh: "登录已过期，请重新登录。",
+        "zh-TW": "登入已過期，請重新登入。",
+        es: "Su sesión ha caducado. Inicie sesión de nuevo.",
+        fr: "Votre session a expiré. Veuillez vous reconnecter.",
+        de: "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+        ko: "로그인이 만료되었습니다. 다시 로그인해 주세요.",
+        ar: "انتهت صلاحية جلستك. يرجى تسجيل الدخول مرة أخرى.",
+        pt: "Sua sessão expirou. Faça login novamente.",
+        it: "La sessione è scaduta. Accedi di nuovo."
+    },
+    ACCOUNT_INACTIVE: {
+        en: "This account is no longer active.",
+        ja: "このアカウントは、現在ご利用いただけません。",
+        zh: "此账户目前无法使用。",
+        "zh-TW": "此帳戶目前無法使用。",
+        es: "Esta cuenta ya no está activa.",
+        fr: "Ce compte n’est plus actif.",
+        de: "Dieses Konto ist nicht mehr aktiv.",
+        ko: "이 계정은 현재 사용할 수 없습니다.",
+        ar: "هذا الحساب لم يعد نشطًا.",
+        pt: "Esta conta não está mais ativa.",
+        it: "Questo account non è più attivo."
+    },
+    FORBIDDEN: {
+        en: "You do not have permission to do this.",
+        ja: "この操作を行う権限がありません。",
+        zh: "您没有执行此操作的权限。",
+        "zh-TW": "您沒有執行此操作的權限。",
+        es: "No tiene permiso para realizar esta acción.",
+        fr: "Vous n’avez pas l’autorisation d’effectuer cette action.",
+        de: "Sie haben keine Berechtigung für diese Aktion.",
+        ko: "이 작업을 수행할 권한이 없습니다.",
+        ar: "ليس لديك إذن للقيام بهذا الإجراء.",
+        pt: "Você não tem permissão para fazer isso.",
+        it: "Non hai l’autorizzazione per eseguire questa operazione."
+    },
+    INVALID_CREDENTIALS: {
+        en: "The email address or password is incorrect.",
+        ja: "メールアドレスまたはパスワードが正しくありません。",
+        zh: "邮箱地址或密码不正确。",
+        "zh-TW": "電子郵件地址或密碼不正確。",
+        es: "El correo electrónico o la contraseña no son correctos.",
+        fr: "L’adresse e-mail ou le mot de passe est incorrect.",
+        de: "Die E-Mail-Adresse oder das Passwort ist nicht korrekt.",
+        ko: "이메일 주소 또는 비밀번호가 올바르지 않습니다.",
+        ar: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        pt: "O e-mail ou a senha está incorreto.",
+        it: "L’indirizzo e-mail o la password non sono corretti."
+    },
+    EMAIL_TAKEN: {
+        en: "An account with this email address already exists. Please sign in instead.",
+        ja: "このメールアドレスは、すでに登録されています。ログインしてください。",
+        zh: "该邮箱地址已注册，请直接登录。",
+        "zh-TW": "此電子郵件地址已註冊，請直接登入。",
+        es: "Ya existe una cuenta con este correo electrónico. Inicie sesión.",
+        fr: "Un compte existe déjà avec cette adresse e-mail. Veuillez vous connecter.",
+        de: "Mit dieser E-Mail-Adresse besteht bereits ein Konto. Bitte melden Sie sich an.",
+        ko: "이 이메일 주소는 이미 가입되어 있습니다. 로그인해 주세요.",
+        ar: "يوجد حساب بهذا البريد الإلكتروني بالفعل. يرجى تسجيل الدخول.",
+        pt: "Já existe uma conta com este e-mail. Faça login.",
+        it: "Esiste già un account con questo indirizzo e-mail. Accedi."
+    },
+    PASSWORD_TOO_WEAK: {
+        en: "Password must be at least 8 characters and include an uppercase letter, a lowercase letter and a number.",
+        ja: "パスワードは8文字以上で、大文字・小文字・数字をそれぞれ1つ以上入れてください。",
+        zh: "密码至少需要8个字符，并包含大写字母、小写字母和数字各至少一个。",
+        "zh-TW": "密碼至少需要8個字元，並包含大寫字母、小寫字母和數字各至少一個。",
+        es: "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula y un número.",
+        fr: "Le mot de passe doit comporter au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.",
+        de: "Das Passwort muss mindestens 8 Zeichen lang sein und einen Großbuchstaben, einen Kleinbuchstaben und eine Zahl enthalten.",
+        ko: "비밀번호는 8자 이상이어야 하며 대문자, 소문자, 숫자를 각각 하나 이상 포함해야 합니다.",
+        ar: "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل وأن تتضمن حرفًا كبيرًا وحرفًا صغيرًا ورقمًا.",
+        pt: "A senha deve ter pelo menos 8 caracteres e incluir uma letra maiúscula, uma minúscula e um número.",
+        it: "La password deve contenere almeno 8 caratteri, con una lettera maiuscola, una minuscola e un numero."
+    },
+    INVALID_LINK: {
+        en: "This link is invalid or has expired. Please request a new one.",
+        ja: "このリンクは無効か、有効期限が切れています。もう一度お申し込みください。",
+        zh: "此链接无效或已过期，请重新申请。",
+        "zh-TW": "此連結無效或已過期，請重新申請。",
+        es: "Este enlace no es válido o ha caducado. Solicite uno nuevo.",
+        fr: "Ce lien est invalide ou a expiré. Veuillez en demander un nouveau.",
+        de: "Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.",
+        ko: "이 링크는 유효하지 않거나 만료되었습니다. 다시 요청해 주세요.",
+        ar: "هذا الرابط غير صالح أو انتهت صلاحيته. يرجى طلب رابط جديد.",
+        pt: "Este link é inválido ou expirou. Solicite um novo.",
+        it: "Questo link non è valido o è scaduto. Richiedine uno nuovo."
+    },
+    WRONG_CURRENT_PASSWORD: {
+        en: "The current password is incorrect.",
+        ja: "現在のパスワードが正しくありません。",
+        zh: "当前密码不正确。",
+        "zh-TW": "目前的密碼不正確。",
+        es: "La contraseña actual no es correcta.",
+        fr: "Le mot de passe actuel est incorrect.",
+        de: "Das aktuelle Passwort ist nicht korrekt.",
+        ko: "현재 비밀번호가 올바르지 않습니다.",
+        ar: "كلمة المرور الحالية غير صحيحة.",
+        pt: "A senha atual está incorreta.",
+        it: "La password attuale non è corretta."
+    },
+    USER_NOT_FOUND: {
+        en: "This user could not be found.",
+        ja: "この利用者が見つかりません。",
+        zh: "找不到该用户。",
+        "zh-TW": "找不到該使用者。",
+        es: "No se encontró a este usuario.",
+        fr: "Cet utilisateur est introuvable.",
+        de: "Dieser Nutzer wurde nicht gefunden.",
+        ko: "해당 사용자를 찾을 수 없습니다.",
+        ar: "تعذر العثور على هذا المستخدم.",
+        pt: "Este usuário não foi encontrado.",
+        it: "Impossibile trovare questo utente."
+    },
+    RATE_LIMITED: {
+        en: "Too many attempts. Please wait a while and try again.",
+        ja: "操作の回数が多すぎます。しばらく待ってから、もう一度お試しください。",
+        zh: "操作过于频繁，请稍后再试。",
+        "zh-TW": "操作過於頻繁，請稍後再試。",
+        es: "Demasiados intentos. Espere un momento y vuelva a intentarlo.",
+        fr: "Trop de tentatives. Veuillez patienter un moment avant de réessayer.",
+        de: "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+        ko: "시도 횟수가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+        ar: "محاولات كثيرة جدًا. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.",
+        pt: "Muitas tentativas. Aguarde um pouco e tente novamente.",
+        it: "Troppi tentativi. Attendi qualche minuto e riprova."
+    },
+    SERVER_ERROR: {
+        en: "Something went wrong on our side. Please try again in a little while.",
+        ja: "サーバー側で問題が起きました。しばらくしてから、もう一度お試しください。",
+        zh: "服务器出现问题，请稍后再试。",
+        "zh-TW": "伺服器發生問題，請稍後再試。",
+        es: "Se produjo un problema en nuestro servidor. Vuelva a intentarlo en unos minutos.",
+        fr: "Un problème est survenu de notre côté. Veuillez réessayer dans quelques instants.",
+        de: "Auf unserer Seite ist ein Fehler aufgetreten. Bitte versuchen Sie es in Kürze erneut.",
+        ko: "서버에 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.",
+        ar: "حدثت مشكلة من جهتنا. يرجى المحاولة مرة أخرى بعد قليل.",
+        pt: "Ocorreu um problema do nosso lado. Tente novamente em instantes.",
+        it: "Si è verificato un problema dal nostro lato. Riprova tra poco."
+    },
+    WORK_NOT_FOUND: {
+        en: "This work could not be found. It may have been removed.",
+        ja: "この作品が見つかりません。削除された可能性があります。",
+        zh: "找不到该作品，可能已被删除。",
+        "zh-TW": "找不到該作品，可能已被刪除。",
+        es: "No se encontró esta obra. Es posible que se haya eliminado.",
+        fr: "Cette œuvre est introuvable. Elle a peut-être été supprimée.",
+        de: "Dieses Werk wurde nicht gefunden. Möglicherweise wurde es entfernt.",
+        ko: "이 작품을 찾을 수 없습니다. 삭제되었을 수 있습니다.",
+        ar: "تعذر العثور على هذا العمل. ربما تمت إزالته.",
+        pt: "Esta obra não foi encontrada. Ela pode ter sido removida.",
+        it: "Impossibile trovare quest’opera. Potrebbe essere stata rimossa."
+    },
+    NOT_YOUR_WORK: {
+        en: "Only the author of this work can do this.",
+        ja: "この操作は、作品の著者だけが行えます。",
+        zh: "只有该作品的作者才能执行此操作。",
+        "zh-TW": "只有該作品的作者才能執行此操作。",
+        es: "Solo el autor de esta obra puede hacer esto.",
+        fr: "Seul l’auteur de cette œuvre peut effectuer cette action.",
+        de: "Nur der Autor dieses Werks kann dies tun.",
+        ko: "이 작업은 작품의 저자만 할 수 있습니다.",
+        ar: "لا يمكن إلا لمؤلف هذا العمل القيام بذلك.",
+        pt: "Somente o autor desta obra pode fazer isso.",
+        it: "Solo l’autore di quest’opera può eseguire questa operazione."
+    },
+    PURCHASE_REQUIRED: {
+        en: "You need to buy this work to read it.",
+        ja: "この作品を読むには、購入が必要です。",
+        zh: "阅读此作品需要先购买。",
+        "zh-TW": "閱讀此作品需要先購買。",
+        es: "Debe comprar esta obra para leerla.",
+        fr: "Vous devez acheter cette œuvre pour la lire.",
+        de: "Sie müssen dieses Werk kaufen, um es zu lesen.",
+        ko: "이 작품을 읽으려면 구매가 필요합니다.",
+        ar: "يجب شراء هذا العمل لقراءته.",
+        pt: "É preciso comprar esta obra para lê-la.",
+        it: "Devi acquistare quest’opera per leggerla."
+    },
+    HAS_COLLABORATORS: {
+        en: "This work has a translator or editor, so it cannot be deleted right away. Please contact us through the contact form.",
+        ja: "この作品には翻訳者または編集者が参加しているため、すぐには削除できません。お問い合わせフォームからご連絡ください。",
+        zh: "此作品有译者或编辑参与，无法立即删除。请通过联系表单与我们联系。",
+        "zh-TW": "此作品有譯者或編輯參與，無法立即刪除。請透過聯絡表單與我們聯絡。",
+        es: "Esta obra tiene un traductor o un editor, por lo que no se puede eliminar de inmediato. Contáctenos mediante el formulario de contacto.",
+        fr: "Cette œuvre a un traducteur ou un éditeur et ne peut donc pas être supprimée immédiatement. Veuillez nous contacter via le formulaire de contact.",
+        de: "An diesem Werk ist ein Übersetzer oder Lektor beteiligt, daher kann es nicht sofort gelöscht werden. Bitte wenden Sie sich über das Kontaktformular an uns.",
+        ko: "이 작품에는 번역가 또는 편집자가 참여하고 있어 바로 삭제할 수 없습니다. 문의 양식으로 연락해 주세요.",
+        ar: "يشارك في هذا العمل مترجم أو محرر، لذلك لا يمكن حذفه فورًا. يرجى التواصل معنا عبر نموذج الاتصال.",
+        pt: "Esta obra tem um tradutor ou editor e, por isso, não pode ser excluída imediatamente. Entre em contato pelo formulário de contato.",
+        it: "Quest’opera ha un traduttore o un editor, quindi non può essere eliminata subito. Contattaci tramite il modulo di contatto."
+    },
+    NO_FILE: {
+        en: "No file was selected.",
+        ja: "ファイルが選ばれていません。",
+        zh: "未选择文件。",
+        "zh-TW": "未選擇檔案。",
+        es: "No se seleccionó ningún archivo.",
+        fr: "Aucun fichier n’a été sélectionné.",
+        de: "Es wurde keine Datei ausgewählt.",
+        ko: "파일이 선택되지 않았습니다.",
+        ar: "لم يتم اختيار أي ملف.",
+        pt: "Nenhum arquivo foi selecionado.",
+        it: "Nessun file selezionato."
+    },
+    TOO_LARGE: {
+        en: "The file is too large.",
+        ja: "ファイルが大きすぎます。",
+        zh: "文件过大。",
+        "zh-TW": "檔案過大。",
+        es: "El archivo es demasiado grande.",
+        fr: "Le fichier est trop volumineux.",
+        de: "Die Datei ist zu groß.",
+        ko: "파일이 너무 큽니다.",
+        ar: "الملف كبير جدًا.",
+        pt: "O arquivo é grande demais.",
+        it: "Il file è troppo grande."
+    },
+    BAD_TYPE: {
+        en: "This file type is not supported. Please use a JPG, PNG or WebP image.",
+        ja: "この種類のファイルは使えません。JPG・PNG・WebPの画像をお使いください。",
+        zh: "不支持此文件类型，请使用JPG、PNG或WebP图片。",
+        "zh-TW": "不支援此檔案類型，請使用JPG、PNG或WebP圖片。",
+        es: "Este tipo de archivo no es compatible. Use una imagen JPG, PNG o WebP.",
+        fr: "Ce type de fichier n’est pas pris en charge. Utilisez une image JPG, PNG ou WebP.",
+        de: "Dieser Dateityp wird nicht unterstützt. Bitte verwenden Sie ein JPG-, PNG- oder WebP-Bild.",
+        ko: "지원하지 않는 파일 형식입니다. JPG, PNG 또는 WebP 이미지를 사용해 주세요.",
+        ar: "نوع الملف هذا غير مدعوم. يرجى استخدام صورة بصيغة JPG أو PNG أو WebP.",
+        pt: "Este tipo de arquivo não é compatível. Use uma imagem JPG, PNG ou WebP.",
+        it: "Questo tipo di file non è supportato. Usa un’immagine JPG, PNG o WebP."
+    },
+    ORDER_NOT_FOUND: {
+        en: "This order could not be found.",
+        ja: "この注文が見つかりません。",
+        zh: "找不到该订单。",
+        "zh-TW": "找不到該訂單。",
+        es: "No se encontró este pedido.",
+        fr: "Cette commande est introuvable.",
+        de: "Diese Bestellung wurde nicht gefunden.",
+        ko: "해당 주문을 찾을 수 없습니다.",
+        ar: "تعذر العثور على هذا الطلب.",
+        pt: "Este pedido não foi encontrado.",
+        it: "Impossibile trovare questo ordine."
+    },
+    NOT_PAID: {
+        en: "Payment for this order has not been completed.",
+        ja: "この注文のお支払いが、まだ完了していません。",
+        zh: "此订单尚未完成付款。",
+        "zh-TW": "此訂單尚未完成付款。",
+        es: "El pago de este pedido no se ha completado.",
+        fr: "Le paiement de cette commande n’a pas été finalisé.",
+        de: "Die Zahlung für diese Bestellung wurde noch nicht abgeschlossen.",
+        ko: "이 주문의 결제가 아직 완료되지 않았습니다.",
+        ar: "لم يكتمل الدفع لهذا الطلب.",
+        pt: "O pagamento deste pedido não foi concluído.",
+        it: "Il pagamento di questo ordine non è stato completato."
+    },
+    TEXT_REQUIRED: {
+        en: "Please enter some text.",
+        ja: "文章を入力してください。",
+        zh: "请输入文本。",
+        "zh-TW": "請輸入文字。",
+        es: "Introduzca un texto.",
+        fr: "Veuillez saisir un texte.",
+        de: "Bitte geben Sie einen Text ein.",
+        ko: "텍스트를 입력해 주세요.",
+        ar: "يرجى إدخال نص.",
+        pt: "Digite um texto.",
+        it: "Inserisci un testo."
+    },
+    SAMPLE_LIMIT: {
+        en: "You have reached today’s limit for free comparisons. Please try again tomorrow.",
+        ja: "本日の無料の比較は上限に達しました。明日もう一度お試しください。",
+        zh: "今日的免费比较次数已达上限，请明天再试。",
+        "zh-TW": "今日的免費比較次數已達上限，請明天再試。",
+        es: "Ha alcanzado el límite diario de comparaciones gratuitas. Vuelva a intentarlo mañana.",
+        fr: "Vous avez atteint la limite quotidienne de comparaisons gratuites. Veuillez réessayer demain.",
+        de: "Sie haben das Tageslimit für kostenlose Vergleiche erreicht. Bitte versuchen Sie es morgen erneut.",
+        ko: "오늘의 무료 비교 횟수 한도에 도달했습니다. 내일 다시 시도해 주세요.",
+        ar: "لقد بلغت الحد اليومي للمقارنات المجانية. يرجى المحاولة مرة أخرى غدًا.",
+        pt: "Você atingiu o limite diário de comparações gratuitas. Tente novamente amanhã.",
+        it: "Hai raggiunto il limite giornaliero di confronti gratuiti. Riprova domani."
     }
 };
 function apiErrorText(data) {
@@ -270,6 +573,34 @@ function apiErrorText(data) {
         return (data[k] !== undefined && data[k] !== null) ? String(data[k]) : m;
     });
 }
+
+// サーバーの応答（JSON）を読むところで、目印の付いたエラーの文をいまの言語に差し替える。
+// 各ページは alert(data.error) のように英語の文をそのまま出しているので、ここ1か所で直す
+// （ページごとに直すと約60ページ・200か所になる）。目印が無い応答・成功の応答には触らない。
+// 元の英語の文は data.errorOriginal に残す
+(function () {
+    if (typeof Response === 'undefined' || Response.prototype.__apiErrorTextPatched) return;
+    var originalJson = Response.prototype.json;
+    Response.prototype.json = function () {
+        var resp = this;
+        return originalJson.call(this).then(function (data) {
+            try {
+                if (!resp.ok && data && typeof data === 'object' && typeof data.code === 'string'
+                    && API_ERROR_TEXT[data.code] && typeof data.error === 'string') {
+                    var text = apiErrorText(data);
+                    if (text) {
+                        data.errorOriginal = data.error;
+                        data.error = text;
+                        // 「data.message || data.error」と出すページがある（Googleでログイン）
+                        if (typeof data.message === 'string') data.message = text;
+                    }
+                }
+            } catch (e) { /* 差し替えられないだけ。応答はそのまま返す */ }
+            return data;
+        });
+    };
+    Response.prototype.__apiErrorTextPatched = true;
+})();
 
 function getL(obj) {
     if (!obj) return '';

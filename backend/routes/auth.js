@@ -81,6 +81,7 @@ router.post('/register',
         const pwError = errors.array().some(e => (e.path || e.param) === 'password');
         return res.status(400).json({
           error: pwError ? PASSWORD_RULE_MESSAGE : undefined,
+          code: pwError ? 'PASSWORD_TOO_WEAK' : undefined,
           errors: errors.array()
         });
       }

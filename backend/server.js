@@ -92,6 +92,8 @@ app.use('/api/ses', sesWebhookRoutes);
 
 // Long manuscripts exceed the 100kb default; nginx caps requests at 15M
 app.use(express.json({ limit: '15mb' }));
+// よく出るエラー文に目印（code）を付ける。画面がそれを見て利用者の言語で出す（config/errorCodes.js）
+app.use(require('./config/errorCodes').attachErrorCodes);
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
 // /uploads でそのまま配信するのは、だれに見られてもよい表紙と挿絵だけ（許可リスト）。

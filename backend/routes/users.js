@@ -419,6 +419,9 @@ router.get('/purchases', authenticate, async (req, res) => {
        LEFT JOIN gifts g ON g.work_id = p.work_id AND g.recipient_id = p.user_id AND g.status = 'delivered'
        LEFT JOIN users g_from ON g_from.user_id = g.sender_id
        WHERE p.user_id = $1
+         -- 無料で入手した作品は、著者が削除したらライブラリからも外す（もう読めないため）。
+         -- お金を払って買った作品は、削除後も残る
+         AND (w.status IS DISTINCT FROM 'deleted' OR p.payment_method IS DISTINCT FROM 'free')
        ORDER BY p.created_at DESC
        LIMIT 50`,
       [req.user.userId]

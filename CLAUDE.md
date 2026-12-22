@@ -151,7 +151,7 @@ test-publishing-platform/
 │   │   ├── oss-return.js   # EU OSS 四半期申告用データの書き出し
 │   │   ├── encrypt-payout-details.js # 暗号化前の口座データの一括暗号化（実行済み・何度でも安全）
 │   │   ├── deadline-reminders.js # 期日が近づいたらメール（OSS申告・確認書・更新など）
-│   │   └── retention.js    # 保存期限を過ぎた個人情報の片付け（毎日・--dry-runで件数だけ）
+│   │   └── retention.js    # 保存期限を過ぎた個人情報と、削除された作品の中身の片付け（毎日・--dry-runで件数だけ）
 │   └── config/             # DB, メール, 収益, VAT税率
 │       ├── vatRates.js     # VAT税率表（電子書籍＋標準税率）。成人向けの分岐あり
 │       ├── retention.js    # **個人情報の保存期限の一覧**。プライバシーポリシーの期間と揃えること
@@ -205,6 +205,12 @@ test-publishing-platform/
 - **確認メールは登録した人の言語で送る**（文は `backend/config/verifyEmailText.js`・11言語）。**パスワード再設定とメールでログインのメールも同じ**（`backend/config/authEmailText.js`。画面の言語 `lang` を優先し、無ければアカウントの言語）。リンクに `&lang=` が付き、開いた先の verify-email.html もその言語で出る。
   登録画面・ログイン画面・確認ページの案内は各ページ内の `REG_TEXT` / `LOGIN_TEXT` / `V_TEXT`。文を足すときは11言語とも揃えること
 - **500の応答に `error.message` を入れない。** `require('../utils/internalError')(error)` を使う（本番は決まった文だけ返し、中身は pm2 のログへ）
+- **よく出るエラー文は、利用者の言語で出る**（2026-12-22）。サーバーの文は英語のままで、`backend/config/errorCodes.js` の表が目印（`code`）を付け、
+  navbar.js が応答を読むところ（`Response.prototype.json`）で `API_ERROR_TEXT` の文に差し替える＝各ページは直さなくてよい。
+  足すときは ①errorCodes.js に「英語の文 → 目印」 ②navbar.js の `API_ERROR_TEXT` に11言語。**画面側で `data.error` を英語の文と比べる書き方はしないこと**（差し替わっている。比べるなら `data.code`）
+- **削除された作品は、30日後に中身を片付ける**（`retention.js` の最後の規則・`DELETED_WORK_DAYS`・migration 066 の `works.deleted_at` / `content_removed_at`）。
+  消すのは本文・説明・表紙・挿絵・マンガのページ。行と題名は残す。**お金を払って買った読者（贈られた人を含む）がいる作品は消さない**（規約4.3(a)・4.4）。
+  無料で入手しただけの人（`purchases.payment_method = 'free'`）は購入者に数えず、削除後は読めない（規約4.3）。作品を `deleted` にするときは必ず `deleted_at` も入れること
 - **パスワードを変えると、それより前のログインはすべて切れる**（`users.password_changed_at`・migration 063）。変更した本人には新しい証明を返し、画面が保存し直す
 - **外部の部品（別のCDN・Stripe.js など）をページに足すときは、`deploy/nginx-auctlect.conf` の `$site_csp` にも足す。** 足し忘れるとその部品だけ黙って読み込まれない。
   ローカルでは `.claude/csp-test.txt` に同じ文を置くと確認用サーバーが同じ制限を掛ける

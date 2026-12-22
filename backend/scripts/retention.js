@@ -10,6 +10,7 @@
  *   node scripts/retention.js --dry-run    件数を数えるだけ（何も変えない）
  */
 
+const fs = require('fs');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const db = require('../config/database');
@@ -17,6 +18,81 @@ const R = require('../config/retention');
 
 const DRY_RUN = process.argv.includes('--dry-run');
 const REMOVED = '[removed]';
+const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
+
+/**
+ * 削除された作品の中身を片付ける（表の行だけでなく、ファイルも消すので専用の手順）。
+ *
+ * 対象: 著者が削除して DELETED_WORK_DAYS 日が過ぎ、まだ片付けておらず、
+ *       お金を払って買った読者（贈られた人を含む）が1人もいない作品。
+ * 消すもの: 本文・説明・あらすじ・タグ・表紙・挿絵・マンガのページ。
+ * 残すもの: 行そのものと題名（通報や取引の記録、AI作品の公開数の数え方が見ているため）。
+ *
+ * 順番は「ファイルを消す → 表を直す」。途中で失敗したら表は元のままなので、翌日やり直せる
+ * （消えているファイルは飛ばす）。逆の順だと、失敗したときにファイルだけが永久に残る。
+ * ほかの作品（翻訳版など）が同じ表紙・挿絵を使っているときは、そのファイルは消さない。
+ */
+const DELETED_WORK_WHERE = `status = 'deleted' AND content_removed_at IS NULL
+    AND deleted_at < NOW() - make_interval(days => $1)
+    AND NOT EXISTS (SELECT 1 FROM purchases p
+                    WHERE p.work_id = works.work_id AND p.payment_status = 'completed'
+                      AND p.payment_method IS DISTINCT FROM 'free')`;
+
+function uploadName(url, dir) {
+    const m = new RegExp('^/uploads/' + dir + '/([A-Za-z0-9._-]+)$').exec(url || '');
+    return m && !m[1].startsWith('.') ? m[1] : null;
+}
+
+async function purgeDeletedWorks(client, days) {
+    const works = (await client.query(
+        `SELECT work_id, content, cover_image, cover_image_url FROM works
+         WHERE ${DELETED_WORK_WHERE} FOR UPDATE`, [days]
+    )).rows;
+    if (works.length === 0) return 0;
+    const ids = works.map(w => w.work_id);
+
+    // 表紙と挿絵のファイル名を集める
+    const covers = new Set(), illustrations = new Set();
+    for (const w of works) {
+        for (const url of [w.cover_image, w.cover_image_url]) {
+            const name = uploadName(url, 'covers');
+            if (name) covers.add(name);
+        }
+        const re = /\/uploads\/illustrations\/([A-Za-z0-9._-]+)/g;
+        let m;
+        while ((m = re.exec(w.content || ''))) if (!m[1].startsWith('.')) illustrations.add(m[1]);
+    }
+    // ほかの作品がまだ使っているファイルは残す
+    for (const name of [...covers]) {
+        const used = await client.query(
+            `SELECT 1 FROM works WHERE work_id <> ALL($1::uuid[])
+               AND (cover_image = $2 OR cover_image_url = $2) LIMIT 1`,
+            [ids, '/uploads/covers/' + name]);
+        if (used.rows.length) covers.delete(name);
+    }
+    for (const name of [...illustrations]) {
+        const used = await client.query(
+            `SELECT 1 FROM works WHERE work_id <> ALL($1::uuid[])
+               AND strpos(content, $2) > 0 LIMIT 1`,
+            [ids, '/uploads/illustrations/' + name]);
+        if (used.rows.length) illustrations.delete(name);
+    }
+
+    for (const name of covers) fs.rmSync(path.join(UPLOADS_DIR, 'covers', name), { force: true });
+    for (const name of illustrations) fs.rmSync(path.join(UPLOADS_DIR, 'illustrations', name), { force: true });
+    for (const id of ids) {
+        // work_id はDBのUUID。念のため形を確かめてからフォルダごと消す
+        if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('unexpected work_id: ' + id);
+        fs.rmSync(path.join(UPLOADS_DIR, 'manga-pages', id), { recursive: true, force: true });
+    }
+
+    await client.query('DELETE FROM work_pages WHERE work_id = ANY($1::uuid[])', [ids]);
+    const done = await client.query(
+        `UPDATE works SET content = NULL, description = NULL, synopsis = NULL, tags = NULL,
+                cover_image = NULL, cover_image_url = NULL, content_removed_at = NOW()
+         WHERE work_id = ANY($1::uuid[])`, [ids]);
+    return done.rowCount;
+}
 
 // 片付ける対象の行を選ぶ条件。$1 は日数
 const RULES = [
@@ -110,6 +186,13 @@ const RULES = [
                 AND COALESCE(resolved_at, last_message_at, updated_at) < NOW() - make_interval(days => $1)
                 AND (guest_email IS NOT NULL OR guest_name IS NOT NULL)`,
         apply: `UPDATE support_tickets SET guest_email = NULL, guest_name = NULL WHERE {where}`
+    },
+    {
+        name: '削除された作品の本文・表紙・ページ（購入者がいないもの）',
+        table: 'works',
+        days: R.DELETED_WORK_DAYS,
+        where: DELETED_WORK_WHERE,
+        run: purgeDeletedWorks
     }
 ];
 
@@ -127,9 +210,12 @@ async function runRule(rule) {
             await client.query('ROLLBACK');
             return { target, changed: 0 };
         }
-        const result = await client.query(rule.apply.replace('{where}', rule.where), [rule.days]);
+        // run がある規則は、SQL1本では済まない片付け（ファイルも消すもの）
+        const changed = rule.run
+            ? await rule.run(client, rule.days)
+            : (await client.query(rule.apply.replace('{where}', rule.where), [rule.days])).rowCount;
         await client.query('COMMIT');
-        return { target, changed: result.rowCount };
+        return { target, changed };
     } catch (error) {
         await client.query('ROLLBACK');
         throw error;

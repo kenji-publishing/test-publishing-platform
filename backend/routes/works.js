@@ -1059,10 +1059,13 @@ router.get('/:workId/full', authenticate, async (req, res) => {
         }
 
         // Check if user has purchased the work
+        // 削除された作品を読み続けられるのは、お金を払って買った人（贈られた人を含む）だけ。
+        // 無料で入手しただけの人は含めない（利用規約 第4.3条: 無料の作品は削除するとだれも読めない）
         const purchaseCheck = await db.query(
             `SELECT 1 FROM purchases
-             WHERE user_id = $1 AND work_id = $2 AND payment_status = 'completed'`,
-            [userId, req.params.workId]
+             WHERE user_id = $1 AND work_id = $2 AND payment_status = 'completed'
+               AND ($3::boolean = false OR payment_method IS DISTINCT FROM 'free')`,
+            [userId, req.params.workId, isDeleted]
         );
         if (purchaseCheck.rows.length > 0) {
             return res.json({
@@ -1133,9 +1136,11 @@ async function checkPageReadAccess(workId, userId, role) {
         return { access: 'free', work };
     }
     // 購入済みなら公開停止後（archived/suspended）でも、削除後（deleted）でも読める（/fullと同じ規則）
+    // 削除後は、無料で入手しただけの人には出さない（/full と同じ規則）
     const purchased = await db.query(
-        `SELECT 1 FROM purchases WHERE user_id = $1 AND work_id = $2 AND payment_status = 'completed'`,
-        [userId, workId]
+        `SELECT 1 FROM purchases WHERE user_id = $1 AND work_id = $2 AND payment_status = 'completed'
+           AND ($3::boolean = false OR payment_method IS DISTINCT FROM 'free')`,
+        [userId, workId, isDeleted]
     );
     if (purchased.rows.length > 0) return { access: 'purchased', work };
     if (work.status !== 'published') return { error: 404 };
@@ -1714,7 +1719,9 @@ router.delete('/:workId', authenticate, async (req, res) => {
 
         // Soft delete (change status to deleted)
         await db.query(
-            `UPDATE works SET status = 'deleted', updated_at = CURRENT_TIMESTAMP WHERE work_id = $1`,
+            `UPDATE works SET status = 'deleted', updated_at = CURRENT_TIMESTAMP,
+                    deleted_at = COALESCE(deleted_at, CURRENT_TIMESTAMP)
+             WHERE work_id = $1`,
             [req.params.workId]
         );
 
