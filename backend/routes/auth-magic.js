@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
 const { sendEmail, templates } = require('../config/email');
+const { buildLoginEmail, pickLang: pickAuthLang } = require('../config/authEmailText');
 const { loginLimiter, registerLimiter, emailRequestLimiter } = require('../middleware/rateLimits');
 
 // Configuration
@@ -79,7 +80,7 @@ router.post('/login', emailRequestLimiter, async (req, res) => {
     }
 
     const userResult = await db.query(
-      `SELECT user_id, email, first_name, email_verified FROM users
+      `SELECT user_id, email, first_name, email_verified, preferred_language FROM users
        WHERE email = $1 AND account_status = 'active'`,
       [String(email).toLowerCase()]
     );
@@ -107,18 +108,11 @@ router.post('/login', emailRequestLimiter, async (req, res) => {
       [user.user_id, tokenHash, expiresAt, 'login']
     );
 
-    const loginLink = `${FRONTEND_URL}/pages/magic-login.html?token=${token}&email=${encodeURIComponent(email)}`;
-
-    await sendEmail(
-      email,
-      'Your AuctLect Login Link',
-      `Click here to log in:\n${loginLink}\n\nThis link expires in 15 minutes.\n\nIf you didn't request this, please ignore this email.`,
-      `<h2>Log in to AuctLect</h2>
-       <p>Click the button below to log in:</p>
-       <a href="${loginLink}" style="background: #8B7355; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; display: inline-block;">Log In to AuctLect</a>
-       <p style="color: #666; font-size: 14px;">This link expires in 15 minutes.</p>
-       <p style="color: #666; font-size: 14px;">If you didn't request this, please ignore this email.</p>`
-    );
+    // 相手の言語で送る。いま見ている画面の言語（lang）を優先し、無ければアカウントの言語
+    const mailLang = pickAuthLang(req.body.lang, user.preferred_language);
+    const loginLink = `${FRONTEND_URL}/pages/magic-login.html?token=${token}&email=${encodeURIComponent(email)}&lang=${mailLang}`;
+    const mail = buildLoginEmail(mailLang, user.first_name, loginLink);
+    await sendEmail(email, mail.subject, mail.text, mail.html);
 
     res.json({
       success: true,

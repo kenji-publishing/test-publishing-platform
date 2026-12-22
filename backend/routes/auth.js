@@ -13,6 +13,7 @@ const { body, validationResult } = require('express-validator');
 const db = require('../config/database');
 const { authenticate } = require('../middleware/auth');
 const { sendEmail } = require('../config/email');
+const { buildResetEmail, pickLang: pickAuthLang } = require('../config/authEmailText');
 const { loginLimiter, registerLimiter, emailRequestLimiter } = require('../middleware/rateLimits');
 const { OAuth2Client } = require('google-auth-library');
 const { saveAcquisition } = require('../services/acquisition');
@@ -602,7 +603,7 @@ router.post('/forgot-password',
 
       const { email } = req.body;
       const user = (await db.query(
-        `SELECT user_id, email, first_name FROM users
+        `SELECT user_id, email, first_name, preferred_language FROM users
          WHERE email = $1 AND account_status = 'active'`,
         [email]
       )).rows[0];
@@ -624,22 +625,11 @@ router.post('/forgot-password',
           [user.user_id, tokenHash, expiresAt]
         );
 
-        const link = `${FRONTEND_URL}/pages/reset-password.html?token=${token}&email=${encodeURIComponent(user.email)}`;
-        await sendEmail(
-          user.email,
-          'AuctLect パスワードの再設定 / Reset your password',
-          `${user.first_name || ''} 様\n\n下のリンクからパスワードを再設定してください（1時間有効）:\n${link}\n\n心当たりがない場合はこのメールを無視してください。パスワードは変更されません。\n\n---\nReset your password using the link below (valid for 1 hour):\n${link}\n\nIf you did not request this, ignore this email — your password stays unchanged.`,
-          `<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color:#8B7355;">パスワードの再設定 / Reset your password</h2>
-            <p>${user.first_name || ''} 様</p>
-            <p>下のボタンからパスワードを再設定してください（1時間有効）。</p>
-            <p style="text-align:center; margin:28px 0;">
-              <a href="${link}" style="display:inline-block; padding:12px 28px; background:#8B7355; color:#fff; text-decoration:none; border-radius:6px;">パスワードを再設定 / Reset password</a>
-            </p>
-            <p style="color:#888; font-size:13px;">心当たりがない場合はこのメールを無視してください。パスワードは変更されません。<br>
-            If you did not request this, ignore this email — your password stays unchanged.</p>
-          </div>`
-        );
+        // 相手の言語で送る。いま見ている画面の言語（lang）を優先し、無ければアカウントの言語
+        const mailLang = pickAuthLang(req.body.lang, user.preferred_language);
+        const link = `${FRONTEND_URL}/pages/reset-password.html?token=${token}&email=${encodeURIComponent(user.email)}&lang=${mailLang}`;
+        const mail = buildResetEmail(mailLang, user.first_name, link);
+        await sendEmail(user.email, mail.subject, mail.text, mail.html);
       }
       res.json(genericResponse);
     } catch (error) {

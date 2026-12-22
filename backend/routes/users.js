@@ -812,6 +812,10 @@ router.get('/lookup/by-identifier', authenticate, async (req, res) => {
 });
 
 router.get('/:userId', async (req, res) => {
+  // ID の形でないもの（/avatar をそのまま開いた等）はDBに聞かずに404。エラーの記録を残さない
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.userId)) {
+    return res.status(404).json({ error: 'User not found' });
+  }
   try {
     const result = await db.query(
       // ログインなしで見られるので、ペンネームがある人の本名は返さない。
