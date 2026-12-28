@@ -648,6 +648,11 @@ var AI_BADGE_LEVELS = {
         short: { en: 'AI', ja: 'AI', zh: 'AI', es: 'IA', fr: 'IA', de: 'KI', ko: 'AI', ar: 'ذكاء', pt: 'IA', it: 'IA' },
         long: { en: 'AI-generated', ja: 'AI生成', zh: 'AI生成', es: 'generado por IA', fr: 'généré par IA', de: 'KI-generiert', ko: 'AI 생성', ar: 'مولد بالذكاء الاصطناعي', pt: 'gerado por IA', it: 'generato da IA' }
     },
+    // AI校正＝自分で書き、AIで誤字や表現を直した（本文だけにある区分）
+    proof: {
+        short: { en: 'AI-proofread', ja: 'AI校正', zh: 'AI校对', 'zh-TW': 'AI校對', es: 'corr. IA', fr: 'corr. IA', de: 'KI-Korrektur', ko: 'AI 교정', ar: 'تدقيق آلي', pt: 'rev. IA', it: 'corr. IA' },
+        long: { en: 'AI-proofread', ja: 'AI校正', zh: 'AI校对', 'zh-TW': 'AI校對', es: 'corregido con IA', fr: 'corrigé par IA', de: 'KI-Korrektorat', ko: 'AI 교정', ar: 'مدقَّق بالذكاء الاصطناعي', pt: 'revisado por IA', it: 'corretto con IA' }
+    },
     part: {
         short: { en: 'part-AI', ja: '一部AI', zh: '部分AI', es: 'IA parcial', fr: 'IA partielle', de: 'teils KI', ko: '일부 AI', ar: 'جزئي', pt: 'IA parcial', it: 'IA parziale' },
         long: { en: 'partly AI', ja: '部分的AI', zh: '部分AI', es: 'parcialmente IA', fr: 'partiellement IA', de: 'teilweise KI', ko: '부분적 AI', ar: 'ذكاء اصطناعي جزئي', pt: 'parcialmente IA', it: 'parzialmente IA' }
@@ -659,6 +664,7 @@ function getAiBadges(textUsage, coverUsage, translationUsage) {
     var level = function (u) {
         if (u === 'generated' || u === 'full_ai') return 'full';
         if (u === 'assisted') return 'part';
+        if (u === 'proofread') return 'proof';
         return null;   // 'none' / 'na' / 未設定 は表示しない
     };
     var badges = [];
@@ -708,6 +714,7 @@ function getAiBadgeLabel(textUsage, coverUsage) {
         if (u === 'generated' || u === 'full_ai') {
             return getL({ en: 'AI-generated', ja: 'AI生成', zh: 'AI生成', es: 'generado por IA', fr: 'généré par IA', de: 'KI-generiert', ko: 'AI 생성', ar: 'مولد بالذكاء الاصطناعي', pt: 'gerado por IA', it: 'generato da IA' });
         }
+        if (u === 'proofread') return getL(AI_BADGE_LEVELS.proof.long);
         if (u === 'assisted') {
             return getL({ en: 'partly AI', ja: '部分的AI', zh: '部分AI', es: 'parcialmente IA', fr: 'partiellement IA', de: 'teilweise KI', ko: '부분적 AI', ar: 'ذكاء اصطناعي جزئي', pt: 'parcialmente IA', it: 'parzialmente IA' });
         }

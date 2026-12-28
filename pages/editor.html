@@ -2,10 +2,10 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281608">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281641">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281608">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281641">
     <title data-i18n="editor.pageTitle">Editor - AuctLect</title>
 
     <!-- Google Fonts -->
@@ -20,11 +20,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Platform CSS -->
-    <link href="../css/variables.css?v=202612281608" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style-new.css?v=202612281608">
-    <link href="../css/components.css?v=202612281608" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612281608" rel="stylesheet">
-    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612281608">
+    <link href="../css/variables.css?v=202612281641" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style-new.css?v=202612281641">
+    <link href="../css/components.css?v=202612281641" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612281641" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612281641">
 
     <style>
         /* ========== Mobile Language Selector ========== */
@@ -284,21 +284,21 @@
 
     <!-- ========== EXTERNAL SCRIPTS ========== -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/config.js?v=202612281608"></script>
-    <script src="../js/i18n.js?v=202612281608"></script>
-    <script src="../js/navbar.js?v=202612281608"></script>
-    <script src="../js/lang/ja.js?v=202612281608"></script>
-    <script src="../js/lang/en.js?v=202612281608"></script>
-    <script src="../js/lang/zh.js?v=202612281608"></script>
-    <script src="../js/lang/zh-TW.js?v=202612281608"></script>
-    <script src="../js/lang/es.js?v=202612281608"></script>
-    <script src="../js/lang/fr.js?v=202612281608"></script>
-    <script src="../js/lang/de.js?v=202612281608"></script>
-    <script src="../js/lang/ko.js?v=202612281608"></script>
-    <script src="../js/lang/ar.js?v=202612281608"></script>
-    <script src="../js/lang/pt.js?v=202612281608"></script>
-    <script src="../js/lang/it.js?v=202612281608"></script>
-    <script src="../js/lang/editor-translations.js?v=202612281608"></script>
+    <script src="../js/config.js?v=202612281641"></script>
+    <script src="../js/i18n.js?v=202612281641"></script>
+    <script src="../js/navbar.js?v=202612281641"></script>
+    <script src="../js/lang/ja.js?v=202612281641"></script>
+    <script src="../js/lang/en.js?v=202612281641"></script>
+    <script src="../js/lang/zh.js?v=202612281641"></script>
+    <script src="../js/lang/zh-TW.js?v=202612281641"></script>
+    <script src="../js/lang/es.js?v=202612281641"></script>
+    <script src="../js/lang/fr.js?v=202612281641"></script>
+    <script src="../js/lang/de.js?v=202612281641"></script>
+    <script src="../js/lang/ko.js?v=202612281641"></script>
+    <script src="../js/lang/ar.js?v=202612281641"></script>
+    <script src="../js/lang/pt.js?v=202612281641"></script>
+    <script src="../js/lang/it.js?v=202612281641"></script>
+    <script src="../js/lang/editor-translations.js?v=202612281641"></script>
     
 
     <!-- ========== NAVBAR SCRIPT (Pattern C) ========== -->
@@ -431,6 +431,14 @@
     if (!_token) _userId = null;
 
     var _draftId = null;        // いま開いている下書き（アカウント側の番号）。まだ無ければ null
+    /* AI校正を通した下書きの目印。公開の画面で、本文の欄に「AI校正」を選んでおくために使う。
+       このブラウザだけの覚え書き（下書きの番号の一覧）。別の機器では、公開の画面の案内を見て本人が選ぶ */
+    var _aiProofread = false;
+    function proofList() { try { var l = JSON.parse(localStorage.getItem('editorAiProofread') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+    function proofSave(l) { try { localStorage.setItem('editorAiProofread', JSON.stringify(l.slice(-200))); } catch (e) {} }
+    function markProofread() { var id = _draftId || 'guest'; var l = proofList(); if (l.indexOf(id) === -1) { l.push(id); proofSave(l); } }
+    function unmarkGuestProofread() { proofSave(proofList().filter(function(x) { return x !== 'guest'; })); }
+    function isProofread() { return _aiProofread || proofList().indexOf(_draftId || 'guest') !== -1; }
     var _loaded = false;        // 読み込みが済むまで自動保存しない（空の画面で上書きしないため）
     var _saveTimer = null;
     var _saveChain = Promise.resolve();
@@ -572,6 +580,7 @@
                 return false;
             }
             if (!_draftId) { _draftId = data.draft.id; setDraftUrl(); }
+            if (_aiProofread) markProofread();
             // 送っている間に書き足されていなければ「届いた」と記録する
             var unchanged = (currentHtml() === html && currentTitle() === title);
             writeLocal(!unchanged);
@@ -614,8 +623,10 @@
                 localStorage.removeItem('editorImport');
                 applyDraft((imp0.title || '') , textToHtml(imp0.text));
                 _loaded = true; setDraftUrl(); writeLocal(true);
+                _aiProofread = true; markProofread();
             } else if (isNew) {
                 localStorage.removeItem('editorDraft');
+                unmarkGuestProofread();
                 applyDraft('', ''); _loaded = true; setDraftUrl();
             } else {
                 if (g) applyDraft(g.title, g.html);
@@ -656,6 +667,7 @@
             if (imp && imp.text) {
                 localStorage.removeItem('editorImport');
                 applyDraft((imp.title ? imp.title + tt('aiSuffix') : ''), textToHtml(imp.text));
+                _aiProofread = true;
                 _loaded = true; setDraftUrl();
                 showNotice('<i class="fas fa-circle-check me-1"></i>' + escHtml(tt('importNotice')), 'ok');
                 doAutoSave();
@@ -782,7 +794,9 @@
         try {
             localStorage.setItem('editorDraftForUpload', JSON.stringify({
                 title: document.getElementById('workTitle').value || '',
-                text: text
+                text: text,
+                // AI校正を通した下書きなら、公開の画面で本文の欄を「AI校正」にしておく
+                source: isProofread() ? 'ai-editor' : 'editor'
             }));
         } catch (e) {
             console.error('Handoff failed:', e);

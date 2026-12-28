@@ -399,6 +399,7 @@ window.translations.zh = {
         labelAiTranslation: '翻译',
         labelAiService: '使用的AI服务',
         aiOptNone: '未使用AI（完全自写）',
+        aiOptProofread: 'AI校对（自己写作，用AI修改错字和表达）',
         aiOptAssisted: 'AI辅助（写作时AI支持）',
         aiOptGenerated: 'AI生成（主要AI写作，人工编辑）',
         aiOptFullAi: '完全AI生成',

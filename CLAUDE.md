@@ -225,9 +225,12 @@ test-publishing-platform/
   受取口座は登録時に断り、月次の支払いでも `blocked_region` として払わない。**お金を受け取る入口を新しく作ったら、同じ門番を付けること**。
   国はCloudflareの `cf-ipcountry` で見る（分からないときは通す）。すり抜けは決済後にカードの国で確かめて info@ にメール。画面の文は navbar.js の `apiErrorText()`
 - **AIが主に書いた作品（本文が「AI生成」「完全AI生成」）は、1人30日で3作品まで**（`backend/config/publishLimits.js`・2026-12-19）。
-  「AI不使用」「AIアシスト」・翻訳版（`original_work_id` あり）・下書きは数えない。公開後に消した作品は数える（`works.published_at` で見る）。
+  「AI不使用」「AI校正」「AIアシスト」・翻訳版（`original_work_id` あり）・下書きは数えない。公開後に消した作品は数える（`works.published_at` で見る）。
   門番は works.js の登録（POST）と編集（PUT）の両方。断るときは429＋目印 `AI_PUBLISH_LIMIT`、画面の文は navbar.js の `apiErrorText()`。
   **数字を変えたらコンテンツガイドライン8番（10言語）と start-writing.html の `SW_TEXT`（r2・11言語）も直すこと**
+- **本文のAI使用の区分は5つ**: `none`（AI不使用）/ `proofread`（**AI校正**＝自分で書き、AIで誤字や表現を直した・2026-12-28に追加）/ `assisted`（AIアシスト＝執筆の途中でAIの助け）/ `generated` / `full_ai`。
+  `proofread` は本文の欄だけ（表紙・翻訳には無い）。AIエディターの結果から、またはAI校正を通した下書きから公開の画面へ来ると、最初から「AI校正」が選ばれる（下書きの目印はブラウザの `editorAiProofread`）。
+  読者には「本文 AI校正」の札で出る（navbar.js の `AI_BADGE_LEVELS.proof`）。**区分の名前を変えたら、upload.html の `uiText`・`js/lang/*`・コンテンツガイドライン8番・FAQ（migration 067）・start-writing.html の r2 も直すこと**
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
 
 ## Key Conventions

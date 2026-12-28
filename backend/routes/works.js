@@ -1402,7 +1402,8 @@ router.post('/', authenticate, async (req, res) => {
         // AI disclosure levels
         const AI_LEVELS = ['none', 'assisted', 'generated', 'full_ai', 'na'];
         const aiLevel = (v) => AI_LEVELS.includes(v) ? v : 'none';
-        const aiText = aiLevel(aiTextUsage);
+        // 'proofread'（AI校正＝自分で書き、AIで誤字や表現を直した）は本文の欄だけにある区分
+        const aiText = aiTextUsage === 'proofread' ? 'proofread' : aiLevel(aiTextUsage);
         const aiCover = aiLevel(aiCoverUsage);
         const aiTranslation = aiLevel(aiTranslationUsage);
         // 対象年齢。'18'は方針上まだ受け付けない（露骨な性的描写は禁止）ため
@@ -1470,7 +1471,7 @@ router.post('/', authenticate, async (req, res) => {
                     isFree || false,
                     coverImage || null,
                     rating === '18',   // is_adult は一覧除外に使われているので同期させる
-                    isAiGenerated || (aiText !== 'none') || false,
+                    isAiGenerated || (aiText !== 'none' && aiText !== 'proofread') || false,   // AI校正だけの作品は「AIが書いた」に数えない
                     aiToolsUsed || null,
                     // 0（試し読みなし）を選べるようにするため || は使わない
                     normalizePreviewPercent(previewPercent) === null ? 10 : normalizePreviewPercent(previewPercent),
@@ -1554,7 +1555,8 @@ router.put('/:workId', authenticate, async (req, res) => {
         const warnings = contentWarnings === undefined ? null : JSON.stringify(normalizeWarnings(contentWarnings));
         const AI_LEVELS = ['none', 'assisted', 'generated', 'full_ai', 'na'];
         const aiLevel = (v) => AI_LEVELS.includes(v) ? v : null; // null = keep existing
-        const aiText = aiLevel(aiTextUsage);
+        // 'proofread'（AI校正＝自分で書き、AIで誤字や表現を直した）は本文の欄だけにある区分
+        const aiText = aiTextUsage === 'proofread' ? 'proofread' : aiLevel(aiTextUsage);
         const aiCover = aiLevel(aiCoverUsage);
         const aiTranslation = aiLevel(aiTranslationUsage);
         // 著者表示名: 送られてこなければ既存のまま。空文字で送られたら「未設定に戻す」

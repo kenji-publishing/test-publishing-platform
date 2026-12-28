@@ -399,6 +399,7 @@ window.translations.de = {
         labelAiTranslation: 'Übersetzung',
         labelAiService: 'Verwendete KI-Dienste',
         aiOptNone: 'Kein KI (vollständig selbst geschrieben)',
+        aiOptProofread: 'KI-Korrektorat (selbst geschrieben; KI hat Fehler und Stil korrigiert)',
         aiOptAssisted: 'KI-unterstützt',
         aiOptGenerated: 'KI-generiert (menschlich bearbeitet)',
         aiOptFullAi: 'Vollständig KI-generiert',

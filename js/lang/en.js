@@ -399,6 +399,7 @@ window.translations.en = {
         labelAiTranslation: 'Translation',
         labelAiService: 'AI Service(s) Used',
         aiOptNone: 'No AI used (fully self-written)',
+        aiOptProofread: 'AI-Proofread (self-written; AI corrected typos and wording)',
         aiOptAssisted: 'AI-Assisted (AI support during writing)',
         aiOptGenerated: 'AI-Generated (primarily AI-written, human edited)',
         aiOptFullAi: 'Fully AI-Generated',

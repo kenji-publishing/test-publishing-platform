@@ -399,6 +399,7 @@ window.translations.pt = {
         labelAiTranslation: 'Tradução',
         labelAiService: 'Serviço(s) de IA utilizado(s)',
         aiOptNone: 'Sem IA (totalmente escrito por mim)',
+        aiOptProofread: 'Revisado por IA (escrito por mim; a IA corrigiu erros e estilo)',
         aiOptAssisted: 'Assistido por IA',
         aiOptGenerated: 'Gerado por IA (editado por humano)',
         aiOptFullAi: 'Totalmente gerado por IA',
