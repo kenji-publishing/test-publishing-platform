@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281657">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281902">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281657">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281902">
     <title>Library - AuctLect</title>
-    <script src="../js/config.js?v=202612281657"></script>
+    <script src="../js/config.js?v=202612281902"></script>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,11 +19,11 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
     <!-- Platform CSS -->
-    <link href="../css/variables.css?v=202612281657" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style-new.css?v=202612281657">
-    <link href="../css/components.css?v=202612281657" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612281657" rel="stylesheet">
-    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612281657">
+    <link href="../css/variables.css?v=202612281902" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style-new.css?v=202612281902">
+    <link href="../css/components.css?v=202612281902" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612281902" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612281902">
 
     <style>
         :root {
@@ -118,7 +118,8 @@
             margin-bottom: 1.5rem;
             border-bottom: 2px solid var(--color-border);
             padding-bottom: 0;
-            overflow-x: auto;
+            /* タブが6つになり1行に入りきらない幅がある。横に隠れるより、折り返して全部見える方がよい */
+            flex-wrap: wrap;
         }
         
         .tab-btn {
@@ -256,6 +257,10 @@
             gap: 0.25rem;
         }
         
+        /* フォロー中の連載のカード */
+        .serial-line { font-size: 0.75rem; color: var(--color-text-secondary); margin-top: 0.2rem; }
+        .serial-line.next { color: var(--color-accent); font-weight: 600; }
+
         .status-reading { color: var(--color-accent); }
         .status-completed { color: var(--color-success); }
         .status-new { color: var(--color-warning); }
@@ -289,7 +294,15 @@
             color: var(--color-text-secondary);
         }
         
-        .empty-state i {
+        /* components.css の「.empty-state i は大きく・1行を占める」が、ボタンの中の虫めがねにも掛かっていた。ボタンの中は元に戻す */
+        .empty-state a i {
+            font-size: inherit;
+            display: inline;
+            margin-bottom: 0;
+            opacity: 1;
+        }
+
+        .empty-state > i {
             font-size: 4rem;
             margin-bottom: 1rem;
             opacity: 0.3;
@@ -443,6 +456,10 @@
                 <i class="fas fa-star me-1"></i><span id="tabWishlistText" data-i18n="library.wishlist">Wishlist</span>
                 <span class="tab-count" id="countWishlist">0</span>
             </button>
+            <button class="tab-btn" onclick="showTab('serials')" id="tabSerials">
+                <i class="fas fa-layer-group me-1"></i><span id="tabSerialsText">Followed series</span>
+                <span class="tab-count" id="countSerials">0</span>
+            </button>
         </div>
 
         <!-- Books Grid -->
@@ -451,8 +468,18 @@
         </div>
 
         <!-- Empty State -->
+        <!-- フォロー中の連載が無いとき（文は js/series-common.js） -->
+        <div class="empty-state" id="serialsEmpty" style="display: none;">
+            <i class="fas fa-layer-group"></i>
+            <h3 id="serialsEmptyTitle"></h3>
+            <p id="serialsEmptyText"></p>
+            <a href="browse.html" class="btn-primary">
+                <i class="fas fa-search me-2"></i><span data-i18n="library.browseBooks">Browse Books</span>
+            </a>
+        </div>
+
         <div class="empty-state" id="emptyState" style="display: none;">
-            <i class="fas fa-books"></i>
+            <i class="fas fa-book"></i>
             <h3 id="emptyTitle" data-i18n="library.noBooksYet">No books yet</h3>
             <p id="emptyText" data-i18n="library.startExploring">Start exploring and add books to your library</p>
             <a href="browse.html" class="btn-primary" id="emptyBtn">
@@ -464,9 +491,10 @@
     <div id="footer-container"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612281657"></script>
-    <script src="../js/lang/it.js?v=202612281657"></script>
-    <script src="../js/navbar.js?v=202612281657"></script>
+    <script src="../js/i18n.js?v=202612281902"></script>
+    <script src="../js/lang/it.js?v=202612281902"></script>
+    <script src="../js/navbar.js?v=202612281902"></script>
+    <script src="../js/series-common.js?v=202612281902"></script>
 
     <!-- ========== Library Page Script ========== -->
     <script>
@@ -592,6 +620,55 @@
             } catch (e) {
                 console.error('Failed to prune library:', e);
             }
+        }
+
+        // ========== フォロー中の連載 ==========
+        // 買った本とは別の一覧。タブ「フォロー中の連載」で出す。文は js/series-common.js（11言語）
+        let followedSeries = [];
+        async function loadFollowedSeries() {
+            if (!localStorage.getItem('token') || typeof seriesApi !== 'function') return;
+            try {
+                var r = await seriesApi('GET', '/series/following');
+                if (r.ok) followedSeries = r.data.series || [];
+            } catch (err) {
+                console.error('Failed to load followed series:', err);
+            }
+            renderBooks();
+        }
+
+        function renderFollowedSeries() {
+            const grid = document.getElementById('booksGrid');
+            const empty = document.getElementById('serialsEmpty');
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const list = followedSeries.filter(s => !q ||
+                String(s.title || '').toLowerCase().includes(q) || String(s.authorName || '').toLowerCase().includes(q));
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                document.getElementById('serialsEmptyTitle').textContent = seriesT('libNone');
+                document.getElementById('serialsEmptyText').textContent = seriesT('libNoneHelp', { follow: seriesT('follow') });
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+            grid.innerHTML = list.map(s => {
+                const cover = /^\/uploads\//.test(s.coverImage || '') ? (window.API_ORIGIN || '') + s.coverImage : '';
+                const when = s.nextEpisodeAt
+                    ? `<div class="serial-line next">${escapeHtml(seriesT('nextAt', { date: seriesDate(s.nextEpisodeAt) }))}</div>`
+                    : (s.lastPublishedAt ? `<div class="serial-line">${escapeHtml(seriesT('libLatest', { date: seriesDate(s.lastPublishedAt) }))}</div>` : '');
+                return `
+                <div class="book-card" onclick="window.location.href='series.html?id=${encodeURIComponent(s.id)}'">
+                    <div class="book-cover">
+                        ${cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(s.title)}">` : `<i class="fas fa-layer-group book-cover-placeholder"></i>`}
+                    </div>
+                    <div class="book-info">
+                        <div class="book-title" dir="auto">${escapeHtml(s.title)}</div>
+                        <div class="book-author" dir="auto">${escapeHtml(s.authorName || '')}</div>
+                        <div class="serial-line">${escapeHtml(seriesT('st_' + s.status))} · ${escapeHtml(seriesT('cad_' + s.cadence))}</div>
+                        <div class="serial-line">${escapeHtml(seriesT('libEpisodes', { n: s.publishedCount || 0 }))}</div>
+                        ${when}
+                    </div>
+                </div>`;
+            }).join('');
         }
 
         function escapeHtml(text) {
@@ -722,6 +799,17 @@ function getL(obj, replacements = {}) {
             document.getElementById('countCompleted').textContent = books.filter(b => b.status === 'completed').length;
             document.getElementById('countFavorites').textContent = books.filter(b => b.favorite).length;
             document.getElementById('countWishlist').textContent = books.filter(b => b.wishlist).length;
+            document.getElementById('countSerials').textContent = followedSeries.length;
+            document.getElementById('tabSerialsText').textContent = seriesT('libTab');
+
+            // 「フォロー中の連載」は本ではなく連載を並べる（並べ替えの欄は本のためのものなので隠す）
+            document.getElementById('sortSelect').style.visibility = currentTab === 'serials' ? 'hidden' : '';
+            if (currentTab === 'serials') {
+                emptyState.style.display = 'none';
+                renderFollowedSeries();
+                return;
+            }
+            document.getElementById('serialsEmpty').style.display = 'none';
             
             if (filtered.length === 0) {
                 grid.innerHTML = '';
@@ -810,8 +898,12 @@ function getL(obj, replacements = {}) {
                 });
             }
 
+            // library.html?tab=serials で「フォロー中の連載」を開いた状態にする
+            if (new URLSearchParams(location.search).get('tab') === 'serials') showTab('serials');
+
             updateAllText();
             loadLibraryFromApi();
+            loadFollowedSeries();
 
             // Close user dropdown when clicking outside
             document.addEventListener('click', function(e) {

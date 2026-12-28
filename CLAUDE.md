@@ -241,7 +241,8 @@ test-publishing-platform/
   連載を消しても話は消えず、単独の作品として残る。フォローは `series_follows`（退会と同時に消える）。
   新しい話が公開されると、フォローしている人に**その人の言語で**通知（メールは希望者だけ）。文は `backend/config/seriesText.js`（11言語）。
   知らせるのは `services/seriesService.js` の `announceEpisode()` だけ（`works.episode_announced_at` で二重に送らない）。
-  画面の文は **`js/series-common.js` 1か所**（11言語・series.html / my-series.html / upload / work-detail / my-works / browse / reader が使う）
+  画面の文は **`js/series-common.js` 1か所**（11言語・series.html / my-series.html / upload / work-detail / my-works / browse / reader / library が使う）
+  フォローした連載は、ライブラリーのタブ「フォロー中の連載」に並ぶ（`library.html?tab=serials` で直接開ける・API `/api/series/following`）
 - **予約公開は「下書きのまま `works.publish_at` に日時」**。状態の種類は増やしていない（＝「公開中だけ出す」既存の絞り込みはそのまま正しい）。
   時刻が来たら `publish-scheduled.js` が公開する。中身が無い作品・AI作品の上限に当たる作品は公開せず、予約を取り消して作家に知らせる。
   予約は1年先まで。**公開中にする・連載から外すなどの編集では `publish_at` を必ず空にする**（works.js の PUT がしている）。

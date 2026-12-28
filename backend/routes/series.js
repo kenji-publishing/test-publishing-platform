@@ -140,7 +140,10 @@ router.get('/following', authenticate, async (req, res) => {
             `SELECT s.*, ${NEXT_SCHEDULED_SQL} AS next_scheduled_at, f.email_enabled,
                     ${AUTHOR_NAME_SQL} AS author_name,
                     (SELECT COUNT(*)::int FROM works w WHERE w.series_id = s.series_id AND w.status = 'published') AS published_count,
-                    (SELECT MAX(w.published_at) FROM works w WHERE w.series_id = s.series_id AND w.status = 'published') AS last_published_at
+                    (SELECT MAX(w.published_at) FROM works w WHERE w.series_id = s.series_id AND w.status = 'published') AS last_published_at,
+                    (SELECT COALESCE(w.cover_image, w.cover_image_url) FROM works w
+                      WHERE w.series_id = s.series_id AND w.status = 'published'
+                      ORDER BY w.episode_no NULLS LAST, w.published_at LIMIT 1) AS first_cover
                FROM series_follows f
                JOIN series s ON s.series_id = f.series_id
                JOIN users u ON u.user_id = s.author_id
@@ -150,7 +153,8 @@ router.get('/following', authenticate, async (req, res) => {
         res.json({
             series: result.rows.map(r => Object.assign(toSeries(r), {
                 authorName: r.author_name, publishedCount: r.published_count,
-                lastPublishedAt: r.last_published_at, emailEnabled: r.email_enabled
+                lastPublishedAt: r.last_published_at, emailEnabled: r.email_enabled,
+                coverImage: r.cover_image || r.first_cover || null
             }))
         });
     } catch (error) {
