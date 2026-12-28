@@ -46,6 +46,11 @@ var navText = {
         es: 'Subir obra', fr: 'T\u00e9l\u00e9charger', de: 'Werk hochladen',
         ko: '작품 업로드', ar: 'رفع عمل', pt: 'Enviar obra', it: 'Carica opera'
     },
+    mySeries: {
+        en: 'My Series', ja: '連載の管理', zh: '连载管理', 'zh-TW': '連載管理',
+        es: 'Mis series', fr: 'Mes séries', de: 'Meine Serien',
+        ko: '연재 관리', ar: 'سلاسلي', pt: 'Minhas séries', it: 'Le mie serie'
+    },
     textEditor: {
         en: 'Text Editor', ja: 'テキストエディター', zh: '文本编辑器',
         es: 'Editor de texto', fr: 'Éditeur de texte', de: 'Text-Editor',
@@ -1120,6 +1125,7 @@ function renderNavbar(options) {
     html += '<i class="fas fa-toolbox me-1"></i> <span id="navToolsPC">' + getL(navText.tools) + '</span></a>';
     html += '<ul class="dropdown-menu">';
     html += '<li><a class="dropdown-item" href="' + p('upload.html') + '"><i class="fas fa-upload me-2"></i><span id="navUploadPC">' + getL(navText.uploadWork) + '</span></a></li>';
+    html += '<li><a class="dropdown-item" href="' + p('my-series.html') + '"><i class="fas fa-layer-group me-2"></i><span id="navMySeriesPC">' + getL(navText.mySeries) + '</span></a></li>';
     html += '<li><hr class="dropdown-divider"></li>';
     html += '<li><a class="dropdown-item" href="' + p('editor.html') + '"><i class="fas fa-pen me-2"></i><span id="navTextEditorPC">' + getL(navText.textEditor) + '</span></a></li>';
     html += '<li><a class="dropdown-item" href="' + p('manga-translator.html') + '"><i class="fas fa-image me-2"></i><span id="navMangaTranslatorPC">' + getL(navText.mangaTranslator) + '</span></a></li>';
@@ -1181,6 +1187,7 @@ function renderNavbar(options) {
     html += '<i class="fas fa-chevron-down ms-auto small"></i></a>';
     html += '<div class="collapse ps-4" id="translationToolsMenu">';
     html += '<a class="nav-link" href="' + p('upload.html') + '"><i class="fas fa-upload me-2"></i> <span id="navUploadMobile">' + getL(navText.uploadWork) + '</span></a>';
+    html += '<a class="nav-link" href="' + p('my-series.html') + '"><i class="fas fa-layer-group me-2"></i> <span id="navMySeriesMobile">' + getL(navText.mySeries) + '</span></a>';
     html += '<hr class="dropdown-divider my-1">';
     html += '<a class="nav-link" href="' + p('editor.html') + '"><i class="fas fa-pen me-2"></i><span id="navTextEditorMobile">' + getL(navText.textEditor) + '</span></a>';
     html += '<a class="nav-link" href="' + p('manga-translator.html') + '"><i class="fas fa-image me-2"></i><span id="navMangaTranslatorMobile">' + getL(navText.mangaTranslator) + '</span></a>';
@@ -1309,6 +1316,7 @@ function updateNavText() {
         navDashboardPC: navText.dashboard,
         navToolsPC: navText.tools,
         navUploadPC: navText.uploadWork,
+        navMySeriesPC: navText.mySeries,
         navTextEditorPC: navText.textEditor,
         navMangaTranslatorPC: navText.mangaTranslator,
         navMangaEditorPC: navText.mangaEditor,
@@ -1329,6 +1337,7 @@ function updateNavText() {
         navDashboardMobile: navText.dashboard,
         navToolsMobile: navText.tools,
         navUploadMobile: navText.uploadWork,
+        navMySeriesMobile: navText.mySeries,
         navTextEditorMobile: navText.textEditor,
         navMangaTranslatorMobile: navText.mangaTranslator,
         navMangaEditorMobile: navText.mangaEditor,
@@ -1566,6 +1575,23 @@ window.AVATAR_MESSAGES = AVATAR_MESSAGES;
 // fetchを1か所で包んでいるのは、24ページが個別に401を扱う必要があり、
 // 書き写すと必ず抜けが出るため（実際、扱っていたのは7ページだけだった）。
 var SESSION_RETURN_KEY = 'returnAfterLogin';
+
+var LOGIN_PAGES_RE = /\/(login|magic-login|register|register-author|register-editor|reset-password)\.html/;
+
+/**
+ * ログインが要る操作でログイン画面へ送るときに使う。いまのページを覚えておき、ログイン後に戻す
+ * （login.html・magic-login.html が returnAfterLogin を読む）。
+ * 各ページで location.href = 'login.html' と書くと、ログイン後はダッシュボードに出てしまう。
+ */
+function goToLogin() {
+    try {
+        if (!LOGIN_PAGES_RE.test(window.location.pathname)) {
+            localStorage.setItem(SESSION_RETURN_KEY, window.location.href);
+        }
+    } catch (e) {}
+    var prefix = detectPathPrefix();
+    window.location.href = (prefix === 'pages/' ? 'pages/' : prefix) + 'login.html';
+}
 
 function handleSessionExpired() {
     var msg = {

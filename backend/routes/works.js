@@ -378,8 +378,11 @@ router.get('/', async (req, res) => {
                    w.is_ai_generated, w.ai_tools_used,
                    w.ai_text_usage, w.ai_cover_usage, w.ai_translation_usage, w.needs_translation_review,
                    -- 連載の話なら、連載の題名と話数（カードに「連載・第◯話」と出す）
-                   w.series_id, w.episode_no,
-                   (SELECT s.title FROM series s WHERE s.series_id = w.series_id) AS series_title,
+                   -- 連載の話の翻訳版は、原作の話を通して同じ連載につなぐ（series_lang が入っていれば翻訳版）
+                   COALESCE(w.series_id, so.series_id) AS series_id,
+                   CASE WHEN w.series_id IS NOT NULL THEN w.episode_no ELSE so.episode_no END AS episode_no,
+                   (SELECT s.title FROM series s WHERE s.series_id = COALESCE(w.series_id, so.series_id)) AS series_title,
+                   CASE WHEN w.series_id IS NULL AND so.series_id IS NOT NULL THEN w.language END AS series_lang,
                    u.user_id as author_id,
                    -- ペンネームが無いときの本名への切り替えはここで済ませる。
                    -- 本名をそのまま返して画面側で選ばせると、ペンネームを設定した
@@ -387,6 +390,7 @@ router.get('/', async (req, res) => {
                    ${AUTHOR_NAME_SQL} AS author_name
             FROM works w
             JOIN users u ON w.author_id = u.user_id
+            LEFT JOIN works so ON so.work_id = w.original_work_id AND so.status = 'published' AND so.series_id IS NOT NULL
             WHERE ${whereSql}
         `;
 
@@ -801,25 +805,44 @@ router.get('/:workId', async (req, res) => {
         );
 
         // 連載の話なら、連載の題名と前後の話（公開中のものだけ）を添える
+        // 翻訳版は連載に入っていないので、原作の話を通して同じ連載につなぎ、前後は「同じ言語の翻訳版」にする
         let series = null;
+        let ref = null;   // { seriesId, episodeNo, lang }  lang は翻訳版のときだけ
         if (work.series_id) {
+            ref = { seriesId: work.series_id, episodeNo: work.episode_no, lang: null };
+        } else if (work.original_work_id) {
+            const o = await db.query(
+                `SELECT series_id, episode_no FROM works
+                  WHERE work_id = $1 AND status = 'published' AND series_id IS NOT NULL`, [work.original_work_id]);
+            if (o.rows.length > 0) ref = { seriesId: o.rows[0].series_id, episodeNo: o.rows[0].episode_no, lang: work.language || null };
+        }
+        if (ref) {
             const sr = await db.query(
                 `SELECT s.series_id, s.title, s.status, s.cadence,
                         (SELECT COUNT(*)::int FROM works e WHERE e.series_id = s.series_id AND e.status = 'published') AS episode_count
-                   FROM series s WHERE s.series_id = $1`, [work.series_id]);
+                   FROM series s WHERE s.series_id = $1`, [ref.seriesId]);
             if (sr.rows.length > 0) {
-                const near = await db.query(
-                    `SELECT work_id, title, episode_no FROM works
-                      WHERE series_id = $1 AND status = 'published' AND work_id <> $2 AND episode_no IS NOT NULL
-                      ORDER BY episode_no`, [work.series_id, work.work_id]);
-                const no = work.episode_no;
+                const near = ref.lang
+                    ? await db.query(
+                        `SELECT DISTINCT ON (o.episode_no) t.work_id, t.title, o.episode_no
+                           FROM works t JOIN works o ON o.work_id = t.original_work_id
+                          WHERE o.series_id = $1 AND o.status = 'published' AND o.episode_no IS NOT NULL
+                            AND t.status = 'published' AND t.language = $3 AND t.work_id <> $2
+                          ORDER BY o.episode_no, t.published_at`, [ref.seriesId, work.work_id, ref.lang])
+                    : await db.query(
+                        `SELECT work_id, title, episode_no FROM works
+                          WHERE series_id = $1 AND status = 'published' AND work_id <> $2 AND episode_no IS NOT NULL
+                          ORDER BY episode_no`, [ref.seriesId, work.work_id]);
+                const no = ref.episodeNo;
                 const prev = no == null ? null : near.rows.filter(e => e.episode_no < no).pop() || null;
                 const next = no == null ? null : near.rows.find(e => e.episode_no > no) || null;
                 const brief = e => e && { workId: e.work_id, title: e.title, episodeNo: e.episode_no };
                 series = {
                     id: sr.rows[0].series_id, title: sr.rows[0].title, status: sr.rows[0].status,
-                    cadence: sr.rows[0].cadence, episodeCount: sr.rows[0].episode_count,
-                    episodeNo: no, prev: brief(prev), next: brief(next)
+                    cadence: sr.rows[0].cadence,
+                    // 翻訳版では「この言語で読める話の数」
+                    episodeCount: ref.lang ? near.rows.filter(e => e.episode_no !== no).length + 1 : sr.rows[0].episode_count,
+                    episodeNo: no, prev: brief(prev), next: brief(next), lang: ref.lang
                 };
             }
         }
@@ -1549,7 +1572,8 @@ router.post('/', authenticate, async (req, res) => {
         }
 
         // 連載の話をいま公開したなら、フォローしている人に知らせる（非同期・失敗しても本処理に影響なし）
-        if (work.status === 'published' && work.series_id) announceEpisode(work.work_id);
+        // （連載の話の翻訳版も、その言語を使っているフォロワーに知らせる。どちらでもなければ何もしない）
+        if (work.status === 'published') announceEpisode(work.work_id);
 
         res.status(201).json({
             success: true,
@@ -1723,7 +1747,7 @@ router.put('/:workId', authenticate, async (req, res) => {
 
         // 連載の話がこの編集で公開されたなら、フォローしている人に知らせる
         // （すでに知らせた話は announceEpisode が飛ばす。非同期・失敗しても本処理に影響なし）
-        if (result.rows[0] && result.rows[0].status === 'published' && result.rows[0].series_id) {
+        if (result.rows[0] && result.rows[0].status === 'published') {
             announceEpisode(req.params.workId);
         }
 

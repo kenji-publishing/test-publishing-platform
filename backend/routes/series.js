@@ -240,6 +240,28 @@ router.delete('/:id', authenticate, async (req, res) => {
 });
 
 /**
+ * GET /api/series/ref/:workId — この作品がどの連載の第何話か（だれでも見られる・公開中の作品だけ）
+ * 連載の話の翻訳版は連載に入っていないので、原作の話を通して答える（lang に翻訳版の言語が入る）。
+ * リーダーが「次の話」を出すのに使う。作品ページのAPIは閲覧数を数えるので、それとは別にしてある。
+ */
+router.get('/ref/:workId', async (req, res) => {
+    if (!UUID_RE.test(req.params.workId)) return res.json({ seriesId: null });
+    try {
+        const r = await db.query(
+            `SELECT w.series_id, w.episode_no, w.language, o.series_id AS o_series_id, o.episode_no AS o_episode_no
+               FROM works w
+               LEFT JOIN works o ON o.work_id = w.original_work_id AND o.status = 'published' AND o.series_id IS NOT NULL
+              WHERE w.work_id = $1 AND w.status = 'published'`, [req.params.workId]);
+        const w = r.rows[0];
+        if (!w || (!w.series_id && !w.o_series_id)) return res.json({ seriesId: null });
+        if (w.series_id) return res.json({ seriesId: w.series_id, episodeNo: w.episode_no, lang: null });
+        res.json({ seriesId: w.o_series_id, episodeNo: w.o_episode_no, lang: w.language || null });
+    } catch (error) {
+        res.status(500).json({ error: internalError(error) });
+    }
+});
+
+/**
  * GET /api/series/:id — 連載のページ（だれでも見られる）。公開中の話だけを返す
  */
 router.get('/:id', async (req, res) => {
@@ -265,15 +287,51 @@ router.get('/:id', async (req, res) => {
         const row = s.rows[0];
         // 作品ごとの著者表示名（ペンネーム）が付いていれば、連載の著者名にもそれを使う
         const penName = (eps.rows.find(e => e.work_author_name) || {}).work_author_name;
+
+        // ---- 翻訳版 ----
+        // 翻訳版は「原作の話」にひも付いた別の作品（works.original_work_id）。連載には入れず、ここで言語ごとにまとめて見せる。
+        // ?lang=xx を付けると、その言語の翻訳版がある話は翻訳版に差し替える（無い話は原作のまま originalOnly: true）
+        const epIds = eps.rows.map(e => e.work_id);
+        const langRows = epIds.length === 0 ? { rows: [] } : await db.query(
+            `SELECT t.language, COUNT(DISTINCT t.original_work_id)::int AS n
+               FROM works t
+              WHERE t.original_work_id = ANY($1::uuid[]) AND t.status = 'published'
+                AND t.language IS NOT NULL AND t.language <> $2
+              GROUP BY t.language ORDER BY n DESC, t.language`,
+            [epIds, row.language || '']);
+        const languages = [{ language: row.language, count: eps.rows.length, original: true }]
+            .concat(langRows.rows.map(l => ({ language: l.language, count: l.n, original: false })));
+        const wanted = typeof req.query.lang === 'string' ? req.query.lang : '';
+        const viewLang = (langRows.rows.find(l => l.language.toLowerCase() === wanted.toLowerCase()) || {}).language || null;
+        const translated = {};
+        if (viewLang) {
+            const tr = await db.query(
+                `SELECT DISTINCT ON (t.original_work_id) t.original_work_id, t.work_id, t.title, t.published_at,
+                        t.price, t.currency, t.is_free, t.content_type, t.word_count,
+                        t.cover_image, t.cover_image_url, t.preview_percent
+                   FROM works t
+                  WHERE t.original_work_id = ANY($1::uuid[]) AND t.status = 'published' AND t.language = $2
+                  ORDER BY t.original_work_id, t.published_at`,
+                [epIds, viewLang]);
+            tr.rows.forEach(t => { translated[t.original_work_id] = t; });
+        }
+        const episodeRows = eps.rows.map(e => {
+            const t = translated[e.work_id];
+            if (t) return Object.assign({}, t, { episode_no: e.episode_no, original_id: e.work_id });
+            return Object.assign({}, e, { original_only: !!viewLang });
+        });
         res.json({
             series: Object.assign(toSeries(row), {
                 authorId: row.author_id,
                 authorName: penName || row.author_name,
                 followerCount: row.follower_count,
-                manualNextEpisodeAt: undefined
+                manualNextEpisodeAt: undefined,
+                viewLanguage: viewLang || row.language
             }),
-            episodes: eps.rows.map(e => ({
+            languages,
+            episodes: episodeRows.map(e => ({
                 workId: e.work_id, title: e.title, episodeNo: e.episode_no, publishedAt: e.published_at,
+                originalWorkId: e.original_id || undefined, originalOnly: e.original_only || undefined,
                 price: e.price, currency: e.currency,
                 isFree: !!(e.is_free || e.price === null || Number(e.price) === 0),
                 contentType: e.content_type, wordCount: e.word_count,
@@ -300,7 +358,9 @@ router.get('/:id/me', authenticate, async (req, res) => {
             [req.params.id, req.user.userId]);
         const owned = await db.query(
             `SELECT DISTINCT p.work_id FROM purchases p JOIN works w ON w.work_id = p.work_id
-              WHERE p.user_id = $1 AND w.series_id = $2 AND p.payment_status = 'completed'`,
+              WHERE p.user_id = $1 AND p.payment_status = 'completed'
+                AND (w.series_id = $2
+                     OR w.original_work_id IN (SELECT e.work_id FROM works e WHERE e.series_id = $2))`,
             [req.user.userId, req.params.id]);
         res.json({
             isAuthor: s.rows[0].author_id === req.user.userId,

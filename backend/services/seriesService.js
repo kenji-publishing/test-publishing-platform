@@ -86,27 +86,37 @@ async function resolveEpisodeNo(seriesId, requested, excludeWorkId) {
  */
 async function announceEpisode(workId) {
     try {
+        // o = 連載に入っている話そのもの。翻訳版（連載には入っていない）は、原作の話を通して連載を見つける
         const marked = await db.query(
             `UPDATE works w SET episode_announced_at = NOW()
-               FROM series s
-              WHERE w.work_id = $1 AND w.series_id = s.series_id
+               FROM works o JOIN series s ON s.series_id = o.series_id
+              WHERE w.work_id = $1
+                AND o.work_id = CASE WHEN w.series_id IS NOT NULL THEN w.work_id ELSE w.original_work_id END
+                AND o.status = 'published'
                 AND w.status = 'published' AND w.episode_announced_at IS NULL
-              RETURNING w.work_id, w.title, w.episode_no, w.author_id, s.series_id, s.title AS series_title`,
+              RETURNING w.work_id, w.title, o.episode_no, w.author_id, w.language,
+                        (w.series_id IS NULL) AS is_translation,
+                        s.series_id, s.title AS series_title, s.author_id AS series_author_id`,
             [workId]);
         if (marked.rows.length === 0) return 0;
         const ep = marked.rows[0];
 
-        // 連載の「更新した日」を動かす（一覧の並びと、手で入れた古い予定の片付け）
-        await db.query(
-            `UPDATE series SET updated_at = NOW(),
-                    next_episode_at = CASE WHEN next_episode_at <= NOW() THEN NULL ELSE next_episode_at END
-              WHERE series_id = $1`, [ep.series_id]);
+        // 連載の「更新した日」を動かす（一覧の並びと、手で入れた古い予定の片付け）。翻訳版では動かさない
+        if (!ep.is_translation) {
+            await db.query(
+                `UPDATE series SET updated_at = NOW(),
+                        next_episode_at = CASE WHEN next_episode_at <= NOW() THEN NULL ELSE next_episode_at END
+                  WHERE series_id = $1`, [ep.series_id]);
+        }
 
+        // 原作の話は、フォローしている人みんなに。翻訳版は、その言語を使っている人にだけ知らせる
         const followers = await db.query(
             `SELECT f.user_id, f.email_enabled, u.preferred_language
                FROM series_follows f JOIN users u ON u.user_id = f.user_id
-              WHERE f.series_id = $1 AND u.account_status = 'active' AND f.user_id <> $2`,
-            [ep.series_id, ep.author_id]);
+              WHERE f.series_id = $1 AND u.account_status = 'active'
+                AND f.user_id <> $2 AND f.user_id <> $3
+                AND ($4::text IS NULL OR LOWER(u.preferred_language) = LOWER($4::text))`,
+            [ep.series_id, ep.author_id, ep.series_author_id, ep.is_translation ? (ep.language || '') : null]);
 
         let sent = 0;
         for (const f of followers.rows) {
@@ -215,7 +225,7 @@ async function publishDueWorks({ dryRun = false } = {}) {
               WHERE work_id = $1 AND status = 'draft' AND publish_at <= NOW()`, [w.work_id]);
         if (p.rowCount === 0) continue;   // ほかの処理が先に公開した・作家が予約を取り消した
         await tellAuthor(w, 'publishedTitle', 'publishedMessage');
-        if (w.series_id) await announceEpisode(w.work_id);
+        await announceEpisode(w.work_id);   // 連載の話・連載の話の翻訳版でなければ、何もしない
     }
     return out;
 }

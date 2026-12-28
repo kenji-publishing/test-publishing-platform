@@ -109,7 +109,11 @@ var SERIES_TEXT = {
     libEpisodes: { en: 'Episodes: {n}', ja: '{n}話', zh: '{n}话', 'zh-TW': '{n}話', es: 'Episodios: {n}', fr: 'Épisodes : {n}', de: 'Folgen: {n}', ko: '{n}화', ar: 'الحلقات: {n}', pt: 'Episódios: {n}', it: 'Episodi: {n}' },
     libLatest: { en: 'Latest episode: {date}', ja: '最新の話：{date}', zh: '最新一话：{date}', 'zh-TW': '最新一話：{date}', es: 'Último episodio: {date}', fr: 'Dernier épisode : {date}', de: 'Neueste Folge: {date}', ko: '최신 화: {date}', ar: 'أحدث حلقة: {date}', pt: 'Último episódio: {date}', it: 'Ultimo episodio: {date}' },
     libNone: { en: 'You are not following any series yet', ja: 'フォロー中の連載はまだありません', zh: '还没有关注的连载', 'zh-TW': '還沒有追蹤的連載', es: 'Aún no sigues ninguna serie', fr: 'Vous ne suivez encore aucune série', de: 'Sie folgen noch keiner Serie', ko: '아직 팔로우 중인 연재가 없습니다', ar: 'لا تتابع أي سلسلة بعد', pt: 'Você ainda não segue nenhuma série', it: 'Non segui ancora nessuna serie' },
-    libNoneHelp: { en: 'Press “{follow}” on a series page and it will appear here.', ja: '連載のページで「{follow}」を押すと、ここに並びます。', zh: '在连载页面点击“{follow}”，就会显示在这里。', 'zh-TW': '在連載頁面按下「{follow}」，就會顯示在這裡。', es: 'Pulsa «{follow}» en la página de una serie y aparecerá aquí.', fr: 'Appuyez sur « {follow} » sur la page d’une série et elle apparaîtra ici.', de: 'Klicken Sie auf der Seite einer Serie auf „{follow}“, dann erscheint sie hier.', ko: '연재 페이지에서 "{follow}"를 누르면 여기에 표시됩니다.', ar: 'اضغط «{follow}» في صفحة السلسلة وستظهر هنا.', pt: 'Toque em “{follow}” na página de uma série e ela aparecerá aqui.', it: 'Premi «{follow}» nella pagina di una serie e comparirà qui.' }
+    libNoneHelp: { en: 'Press “{follow}” on a series page and it will appear here.', ja: '連載のページで「{follow}」を押すと、ここに並びます。', zh: '在连载页面点击“{follow}”，就会显示在这里。', 'zh-TW': '在連載頁面按下「{follow}」，就會顯示在這裡。', es: 'Pulsa «{follow}» en la página de una serie y aparecerá aquí.', fr: 'Appuyez sur « {follow} » sur la page d’une série et elle apparaîtra ici.', de: 'Klicken Sie auf der Seite einer Serie auf „{follow}“, dann erscheint sie hier.', ko: '연재 페이지에서 "{follow}"를 누르면 여기에 표시됩니다.', ar: 'اضغط «{follow}» في صفحة السلسلة وستظهر هنا.', pt: 'Toque em “{follow}” na página de uma série e ela aparecerá aqui.', it: 'Premi «{follow}» nella pagina di una serie e comparirà qui.' },
+    // 翻訳版（連載のページで言語を選ぶ）
+    readIn: { en: 'Read in', ja: '読む言語', zh: '阅读语言', 'zh-TW': '閱讀語言', es: 'Leer en', fr: 'Lire en', de: 'Lesen auf', ko: '읽을 언어', ar: 'اقرأ بـ', pt: 'Ler em', it: 'Leggi in' },
+    langOriginal: { en: '{lang} (original)', ja: '{lang}（原文）', zh: '{lang}（原文）', 'zh-TW': '{lang}（原文）', es: '{lang} (original)', fr: '{lang} (original)', de: '{lang} (Original)', ko: '{lang} (원문)', ar: '{lang} (الأصل)', pt: '{lang} (original)', it: '{lang} (originale)' },
+    notTranslated: { en: 'Not yet translated — shown in the original language', ja: 'まだ翻訳されていません（原文で表示）', zh: '尚未翻译（显示原文）', 'zh-TW': '尚未翻譯（顯示原文）', es: 'Aún sin traducir: se muestra en el idioma original', fr: 'Pas encore traduit — affiché dans la langue d’origine', de: 'Noch nicht übersetzt – in der Originalsprache angezeigt', ko: '아직 번역되지 않았습니다 (원문으로 표시)', ar: 'لم تُترجم بعد — تُعرض باللغة الأصلية', pt: 'Ainda não traduzido — exibido no idioma original', it: 'Non ancora tradotto: mostrato nella lingua originale' }
 };
 
 function seriesLang() {
@@ -188,4 +192,45 @@ async function seriesApi(method, path, body) {
     var data = null;
     try { data = await resp.json(); } catch (e) {}
     return { ok: resp.ok, status: resp.status, data: data || {} };
+}
+
+/** 言語コードを、いまの画面の言語での呼び名にする（例: en → 英語）。分からなければコードのまま */
+function seriesLangName(code) {
+    try {
+        var name = new Intl.DisplayNames([seriesLocale()], { type: 'language' }).of(code);
+        if (name) return name.charAt(0).toUpperCase() + name.slice(1);
+    } catch (e) {}
+    return String(code || '').toUpperCase();
+}
+
+/** 連載のページへのリンク。翻訳版を読んでいるときは、その言語で開く */
+function seriesPageUrl(seriesId, lang) {
+    return 'series.html?id=' + encodeURIComponent(seriesId) + (lang ? '&lang=' + encodeURIComponent(lang) : '');
+}
+
+/**
+ * いま読んでいる作品の「次の話」を調べる（リーダーの最後のページ用）。
+ * 連載の話でも、連載の話の翻訳版でもなければ null。
+ * 翻訳版のときは、同じ言語の翻訳版がある話だけを「次の話」にする。
+ * 戻り値: { series, next, canReadNext, lang }
+ */
+async function seriesNextInfo(workId) {
+    var ref = await seriesApi('GET', '/series/ref/' + encodeURIComponent(workId));
+    if (!ref.ok || !ref.data.seriesId) return null;
+    var sid = encodeURIComponent(ref.data.seriesId), lang = ref.data.lang || null, no = ref.data.episodeNo;
+    var r = await seriesApi('GET', '/series/' + sid + (lang ? '?lang=' + encodeURIComponent(lang) : ''));
+    if (!r.ok) return null;
+    var next = null;
+    if (no != null) {
+        (r.data.episodes || []).forEach(function (e) {
+            if (e.originalOnly || e.episodeNo == null || e.episodeNo <= no) return;
+            if (!next || e.episodeNo < next.episodeNo) next = e;
+        });
+    }
+    var owned = false;
+    if (next && !next.isFree && localStorage.getItem('token')) {
+        var me = await seriesApi('GET', '/series/' + sid + '/me');
+        owned = me.ok && ((me.data.ownedWorkIds || []).indexOf(next.workId) !== -1 || me.data.isAuthor);
+    }
+    return { series: r.data.series, next: next, canReadNext: !!next && (next.isFree || owned), lang: lang };
 }

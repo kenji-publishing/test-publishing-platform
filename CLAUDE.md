@@ -54,6 +54,7 @@ Privacy Policy, Terms, Content Guidelines, Copyright Policy, Confirm Delete, Rev
 Browse | Library | Dashboard | Tools ▼ | Support ▼ | Messages
                                 │           │
                                 ├─ Upload Work
+                                ├─ My Series（連載の管理）
                                 ├─ ──────────
                                 ├─ Manga Translator
                                 ├─ Manga Editor
@@ -246,7 +247,13 @@ test-publishing-platform/
 - **予約公開は「下書きのまま `works.publish_at` に日時」**。状態の種類は増やしていない（＝「公開中だけ出す」既存の絞り込みはそのまま正しい）。
   時刻が来たら `publish-scheduled.js` が公開する。中身が無い作品・AI作品の上限に当たる作品は公開せず、予約を取り消して作家に知らせる。
   予約は1年先まで。**公開中にする・連載から外すなどの編集では `publish_at` を必ず空にする**（works.js の PUT がしている）。
-  AIが主に書いた作品の上限は**連載でも1話＝1作品として数える**（予約の時点でも確かめる）。数え方を変えるならガイドライン8番も直すこと
+  AIが主に書いた作品の上限は**連載でも1話＝1作品として数える**＝AIが書いた連載は30日で3話まで（2026-12-28 kenjiさん決定。予約の時点でも確かめる）。数え方を変えるならガイドライン8番も直すこと
+- **連載の話の翻訳版は、連載には入れない**（`works.series_id` は原作の話だけ）。翻訳版は `original_work_id` で原作の話にひも付いているので、それを通して同じ連載につなぐ＝表も列も足していない。
+  連載のページは `series.html?id=…&lang=en` でその言語の翻訳版に差し替わる（`/api/series/:id?lang=`。翻訳版の無い話は原文のまま `originalOnly`）。`?lang=` が無ければ画面の言語で頼み、翻訳版が無ければ原文。
+  作品ページの帯・一覧のカード（`series_lang`）・読み終わりの「次の話」は、**同じ言語の翻訳版どうし**でつながる。「この作品はどの連載の第何話か」は `/api/series/ref/:workId`（リーダー用。作品ページのAPIは閲覧数を数えるので使わない）。
+  翻訳版が公開されたときの通知は、フォローしている人のうち**その言語を使っている人にだけ**（原作の話は全員に）。連載の題名とあらすじは翻訳されない（原文のまま出る）
+- **ログインが要る操作でログイン画面へ送るときは、navbar.js の `goToLogin()` を使う**（`location.href = 'login.html'` と書くと、ログイン後にダッシュボードへ出てしまう）。
+  元のページは `returnAfterLogin` に入り、login.html（パスワード・Google）と magic-login.html が読んで戻す。`login.html?redirect=` でも受け取る。**戻り先はこのサイトの中だけ**（`safeReturnUrl()`。外のアドレスは捨てる）
 - **mobile-fixes.css は 768px 以下で、すべてのリンクを `inline-flex` にする**（`a:not(.navbar-brand)`）。
   リンクの中に複数行を積みたいときは `a.クラス名 { display: block }` と書く（クラスだけでは負けて横1行に詰まる）
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
