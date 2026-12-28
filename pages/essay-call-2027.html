@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281633">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>エッセイ募集「外国で暮らして、わたしが経験したこと」 - AuctLect</title>
+    <meta name="description" content="日本の外で暮らしている方・暮らしたことのある方のエッセイを募集します。2,000〜8,000字・応募無料・2027年3月31日まで。応募作は先着30作まで無料で英語に翻訳します。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="../css/variables.css?v=202612281633" rel="stylesheet">
+    <link href="../css/style-new.css?v=202612281633" rel="stylesheet">
+    <link href="../css/components.css?v=202612281633" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612281633" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202612281633" rel="stylesheet">
+    <style>
+        /* エッセイ募集のページ。見た目は start-writing.html と同じ部品（sw-）を使う */
+        .sw-hero {
+            background: linear-gradient(135deg, var(--color-accent, #8B7355) 0%, var(--color-accent-dark, #6B5344) 100%);
+            color: #fff;
+            padding: 2.5rem 0 2.25rem;
+        }
+        .sw-hero h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.75rem; line-height: 1.35; color: #fff; }
+        .sw-hero p { font-size: 1.05rem; margin: 0; color: #fff !important; line-height: 1.7; }
+        .sw-wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
+        .sw-section { padding: 2rem 0 0.5rem; scroll-margin-top: 70px; } /* #prompts などへ飛んだとき、見出しがナビバーに隠れないように */
+        .sw-section h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--color-text, #2D2A26); line-height: 1.4; }
+        .sw-section p { font-size: 1rem; line-height: 1.85; color: var(--color-text, #2D2A26); }
+        .sw-card {
+            background: var(--color-bg-card, #fff);
+            border: 1px solid var(--color-border, #E5DED3);
+            border-radius: 0.75rem;
+            padding: 1rem 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+        .sw-card h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 0.3rem; line-height: 1.5; }
+        .sw-card p { margin: 0; font-size: 0.97rem; line-height: 1.75; color: var(--color-text-secondary, #5C564E); }
+        .sw-card h3 i { color: var(--color-accent, #8B7355); width: 1.5rem; margin-inline-end: 0.4rem; text-align: center; }
+        .sw-step { display: flex; gap: 0.9rem; align-items: flex-start; }
+        .sw-step .num {
+            flex: 0 0 2.2rem; height: 2.2rem; border-radius: 50%;
+            background: var(--color-accent, #8B7355); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 1.05rem;
+        }
+        .sw-step > div { min-width: 0; }
+        .sw-list { list-style: none; padding: 0; margin: 0 0 1rem; }
+        .sw-list li {
+            position: relative; padding: 0.55rem 0 0.55rem 1.9rem;
+            border-bottom: 1px solid var(--color-border, #E5DED3);
+            line-height: 1.7; font-size: 1rem;
+        }
+        .sw-list li:last-child { border-bottom: 0; }
+        .sw-list li::before {
+            content: "\f00c"; font-family: "Font Awesome 6 Free"; font-weight: 900;
+            position: absolute; left: 0.2rem; top: 0.6rem; color: var(--color-accent, #8B7355);
+        }
+        /* お題 */
+        .sw-prompts h3 { font-size: 1rem; font-weight: 700; margin: 1.25rem 0 0.4rem; color: var(--color-accent-dark, #6B5344); }
+        .sw-prompts h3 i { width: 1.5rem; margin-inline-end: 0.4rem; text-align: center; }
+        .sw-prompts ul { list-style: none; padding: 0; margin: 0; }
+        .sw-prompts li {
+            background: var(--color-bg-card, #fff);
+            border: 1px solid var(--color-border, #E5DED3);
+            border-inline-start: 4px solid var(--color-accent, #8B7355);
+            border-radius: 0.5rem;
+            padding: 0.7rem 0.9rem; margin-bottom: 0.5rem;
+            font-size: 1rem; line-height: 1.6; font-weight: 500;
+        }
+        .sw-rules {
+            background: #FBF6EC; border: 1px solid #E6D5B0; border-radius: 0.75rem;
+            padding: 1.1rem 1.1rem 0.6rem; margin-top: 1.25rem;
+        }
+        .sw-rules h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 0.6rem; }
+        .sw-rules h3 i { color: #A8791A; }
+        .sw-rules ol { padding-left: 1.3rem; margin: 0 0 0.6rem; }
+        .sw-rules li { line-height: 1.75; margin-bottom: 0.55rem; font-size: 0.97rem; }
+        .sw-link { color: var(--color-accent-dark, #6B5344); font-weight: 600; text-decoration: underline; }
+        .sw-cta { text-align: center; padding: 2rem 0 3rem; }
+        .sw-cta .btn { font-size: 1.1rem; padding: 0.85rem 1.75rem; border-radius: 2rem; }
+        .sw-cta small { display: block; margin-top: 0.75rem; color: var(--color-text-secondary, #5C564E); }
+        [dir="rtl"] .sw-list li { padding: 0.55rem 1.9rem 0.55rem 0; }
+        [dir="rtl"] .sw-list li::before { left: auto; right: 0.2rem; }
+        [dir="rtl"] .sw-rules ol { padding-left: 0; padding-right: 1.3rem; }
+        @media (min-width: 768px) {
+            .sw-hero { padding: 3.5rem 0 3rem; }
+            .sw-hero h1 { font-size: 2.2rem; }
+            .sw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+            .sw-grid .sw-card { margin-bottom: 0; }
+        }
+        .call-facts { margin: 0.5rem 0 1rem; }
+        .call-row { display: flex; gap: 0.75rem; padding: 0.6rem 0.2rem; border-bottom: 1px solid var(--color-border, #E5DED3); line-height: 1.7; font-size: 1rem; }
+        .call-k { flex: 0 0 6.5em; font-weight: 700; color: var(--color-accent-dark, #6B5344); }
+        .call-v { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+        .call-tag { display: inline-block; background: #FBF6EC; border: 1px solid #E6D5B0; border-radius: 0.4rem; padding: 0.05rem 0.5rem; font-weight: 700; }
+        .call-note { background: #EEF3F8; border: 1px solid #C9D7E6; border-radius: 0.6rem; padding: 0.8rem 1rem; margin: 1rem auto 0; font-size: 0.97rem; line-height: 1.7; }
+        .call-topics { display: grid; grid-template-columns: 1fr; gap: 0.5rem; margin: 0.5rem 0 1rem; }
+        .call-topics .sw-card { margin: 0; padding: 0.75rem 0.9rem; }
+        .call-host { font-size: 0.95rem; color: var(--color-text-secondary, #5C564E); line-height: 1.8; }
+        @media (min-width: 768px) { .call-topics { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+<body>
+    <div id="navbar-container"></div>
+
+    <!-- エッセイ募集 第1回（海外に住む日本人向け）。募集は日本語の作品だけなので、本文は日本語だけ。
+         ほかの言語で開いた人には、上に1行の案内（CALL_NOTE・11言語）を出す。
+         期日（開始 2027-02-01・締め切り 2027-03-31・発表 2027-04-30）は backend/config/deadlines.js にも入っている。
+         応募の目印はタグ「海外暮らし2027」。応募作の一覧は browse.html?search=海外暮らし2027 -->
+    <main id="callMain" lang="ja">
+        <div class="sw-hero">
+            <div class="sw-wrap">
+                <h1>エッセイ募集「外国で暮らして、わたしが経験したこと」</h1>
+                <p>日本の外で暮らしている方、暮らしたことのある方の経験を書いてください。文章を書いたことがない方も歓迎します。</p>
+            </div>
+        </div>
+
+        <div class="sw-wrap">
+            <div class="call-note" id="callNote" style="display:none"></div>
+
+            <section class="sw-section">
+                <h2>募集のあらまし</h2>
+                <div class="call-facts">
+                    <div class="call-row"><div class="call-k">書くもの</div><div class="call-v">ご自分の体験をもとにしたエッセイ（日本語）</div></div>
+                    <div class="call-row"><div class="call-k">長さ</div><div class="call-v">2,000〜8,000字</div></div>
+                    <div class="call-row"><div class="call-k">応募できる方</div><div class="call-v">18歳以上で、日本の外に住んでいる方・住んでいた方。国籍や、書いた経験は問いません</div></div>
+                    <div class="call-row"><div class="call-k">費用</div><div class="call-v">無料です。応募料も掲載料もいただきません</div></div>
+                    <div class="call-row"><div class="call-k">募集の期間</div><div class="call-v">2027年2月1日〜3月31日（日本時間 23:59 まで）</div></div>
+                    <div class="call-row"><div class="call-k">発表</div><div class="call-v">2027年4月30日</div></div>
+                    <div class="call-row"><div class="call-k">応募の数</div><div class="call-v">1人2作まで</div></div>
+                </div>
+            </section>
+
+            <section class="sw-section">
+                <h2>たとえば、こんな経験</h2>
+                <p>その国に住んだからこそ出会ったこと、困ったこと、うれしかったこと。大きな出来事でなくてかまいません。</p>
+                <div class="call-topics">
+                    <div class="sw-card"><h3><i class="fas fa-child-reaching"></i>子育て</h3><p>学校、保育園、ことば、友だち</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-baby"></i>出産</h3><p>病院、家族、しきたりの違い</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-graduation-cap"></i>大学生活・留学</h3><p>授業、寮、試験、仲間</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-briefcase"></i>就職・仕事</h3><p>面接、職場、働き方の違い</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-key"></i>家探し・引っ越し</h3><p>契約、大家さん、近所づきあい</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-ring"></i>結婚</h3><p>相手の家族、手続き、式</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-stethoscope"></i>病気やけが</h3><p>病院にかかったとき、薬、保険</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-utensils"></i>食事と買い物</h3><p>手に入らないもの、代わりに見つけたもの</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-people-group"></i>いろいろな国の友人</h3><p>ことば、習慣、長く続いたつきあい</p></div>
+                    <div class="sw-card"><h3><i class="fas fa-futbol"></i>スポーツ観戦</h3><p>スタジアム、パブ、試合の日の町</p></div>
+                </div>
+                <p>ここに無い経験でもかまいません。<strong>1作につき、1つの経験に絞って</strong>書いてください。</p>
+            </section>
+
+            <section class="sw-section" id="how">
+                <h2>応募のしかた</h2>
+                <div class="sw-card sw-step"><span class="num">1</span><div><h3>AuctLectに登録する</h3><p>無料です。メールアドレスか、Googleのアカウントで登録できます。</p></div></div>
+                <div class="sw-card sw-step"><span class="num">2</span><div><h3>書く</h3><p>テキストエディターで書けます。スマホでも書けて、途中の文章は自動で保存されます。Wordやテキストのファイルを取り込むこともできます。</p></div></div>
+                <div class="sw-card sw-step"><span class="num">3</span><div><h3>タグを付けて公開する</h3><p>公開の画面に出る「エッセイ募集に応募する」に印が付いたまま公開してください。応募の目印のタグ <span class="call-tag">海外暮らし2027</span> が付き、これで応募になります（その行が出ないときは、タグの欄に同じ文字を入れてください）。値段はご自分で決められます（無料でもかまいません）。</p></div></div>
+                <p>ブログなどですでに発表した文章でも、権利がご本人にあれば応募できます。ペンネームで応募できます。</p>
+            </section>
+
+            <section class="sw-section">
+                <h2>応募された方へ</h2>
+                <ul class="sw-list">
+                    <li>決まりに合った作品は、<strong>先着30作まで、AuctLectの費用で英語に翻訳</strong>してお返しします（AIによる翻訳です）。訳文を確かめて、よければ英語版としてご自分で公開できます。</li>
+                    <li>その中から3作を選び、10の言語に翻訳して、AuctLectのトップページとnoteでご紹介します。</li>
+                    <li>値段を付けた作品が売れたときは、売上の70%が作者に入ります（法律で税の天引きが必要な場合を除きます）。</li>
+                </ul>
+                <p>選ばれなかった作品も、公開されたまま残ります。順位や講評は発表しません。</p>
+            </section>
+
+            <section class="sw-section">
+                <h2>お約束</h2>
+                <ul class="sw-list">
+                    <li>著作権は作者のものです。</li>
+                    <li>AuctLectだけで発表する決まりはありません。ほかの場所でも発表・販売できます。</li>
+                    <li>いつでも取り下げられます。</li>
+                    <li>原稿をAIの学習に使うことはありません。</li>
+                </ul>
+                <div class="sw-rules">
+                    <h3><i class="fas fa-circle-exclamation me-2"></i>お願い</h3>
+                    <ol>
+                        <li>ご自分の体験を、ご自分で書いたものに限ります。AIが主に書いた文章は対象外です。誤字の確認や言い回しの手直しにAIを使うのはかまいません。その場合は、公開のときに「AIアシスト」を選んでください。</li>
+                        <li>実在の人が出てくるときは、名前を変える、その人だと分かる細かな事実を書かない、などの配慮をお願いします。</li>
+                        <li>病気や出産など、ご自分やご家族の体のことを書くかどうかは、公開される文章であることを考えてお決めください。</li>
+                        <li>ほかの人の文章や写真を写したもの、コンテンツガイドラインに反するものは対象外です。</li>
+                        <li>AuctLectが販売や支払いを行えない国・地域にお住まいの方は、応募できない場合があります。</li>
+                    </ol>
+                    <p><a class="sw-link" href="content-guidelines.html">コンテンツガイドラインを読む</a></p>
+                </div>
+            </section>
+
+            <section class="sw-section">
+                <h2>正直にお伝えすること</h2>
+                <p>AuctLectは2026年に始まった小さなサイトで、読者はまだ多くありません。たくさん売れるとはお約束できません。それでも、自分の暮らしを文章に残し、別の言語でも読めるようにしたい方に、使っていただけたらと思います。</p>
+                <p><a class="sw-link" href="browse.html?search=%E6%B5%B7%E5%A4%96%E6%9A%AE%E3%82%89%E3%81%972027">応募された作品を読む</a>　／　<a class="sw-link" href="start-writing.html">はじめて本を書く人へ</a></p>
+                <p class="call-host">主催：AuctLect（運営 K’s Publisher Ltd・英国）<br>お問い合わせ：<a class="sw-link" href="mailto:info@auctlect.com">info@auctlect.com</a></p>
+            </section>
+
+            <div class="sw-cta">
+                <a class="btn btn-primary-custom guest-only" href="register.html?role=author">無料で登録して書き始める</a>
+                <a class="btn btn-primary-custom auth-only" href="editor.html">エディターを開く</a>
+                <small>応募の目印は、タグ「海外暮らし2027」です。</small>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/i18n.js?v=202612281633"></script>
+    <script src="../js/navbar.js?v=202612281633"></script>
+    <script>
+        // 日本語以外で開いた人への1行の案内（11言語）。本文は日本語だけ。
+        var CALL_NOTE = {
+            "en": "This call is for essays written in Japanese, so the details below are in Japanese only.",
+            "zh": "本次征稿只接受日语写的随笔，因此以下内容仅有日语。",
+            "zh-TW": "本次徵稿只接受日語寫的隨筆，因此以下內容僅有日語。",
+            "es": "Esta convocatoria es para ensayos escritos en japonés, por eso los detalles están solo en japonés.",
+            "fr": "Cet appel concerne des essais écrits en japonais ; les détails ci-dessous sont donc uniquement en japonais.",
+            "de": "Diese Ausschreibung gilt für Essays in japanischer Sprache; die Angaben unten sind daher nur auf Japanisch.",
+            "ko": "이번 공모는 일본어로 쓴 에세이를 대상으로 하므로, 아래 내용은 일본어로만 제공됩니다.",
+            "ar": "هذه الدعوة خاصة بالمقالات المكتوبة باليابانية، ولذلك فالتفاصيل أدناه باليابانية فقط.",
+            "pt": "Esta chamada é para ensaios escritos em japonês; por isso os detalhes abaixo estão apenas em japonês.",
+            "it": "Questo invito riguarda saggi scritti in giapponese; per questo i dettagli qui sotto sono solo in giapponese."
+        };
+        function callRender() {
+            var lang = (typeof getCurrentLanguage === 'function') ? getCurrentLanguage() : (localStorage.getItem('preferredLanguage') || 'en');
+            var note = document.getElementById('callNote');
+            if (lang === 'ja') { note.style.display = 'none'; }
+            else {
+                note.textContent = CALL_NOTE[lang] || CALL_NOTE.en;
+                note.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+                note.setAttribute('lang', lang);
+                note.style.display = '';
+            }
+            document.title = 'エッセイ募集「外国で暮らして、わたしが経験したこと」 - AuctLect';
+        }
+        // このページを見た人には、公開の画面（upload.html）で「応募する」の行を出す
+        try { localStorage.setItem('essayCall2027', '1'); } catch (e) {}
+        document.addEventListener('DOMContentLoaded', callRender);
+        document.addEventListener('languageChanged', callRender);
+        callRender();
+    </script>
+</body>
+</html>

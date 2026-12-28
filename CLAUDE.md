@@ -115,6 +115,7 @@ test-publishing-platform/
 │   ├── upload.html         # 作品アップロード (価格設定+AI明記+コラボ指定)
 │   ├── editor.html         # テキストエディター（下書きはアカウントに自動保存・複数可）
 │   ├── start-writing.html  # はじめて本を書く人へ（何を書くか・お題12個・4つの手順・AIと一緒に書く＋決まり）。文はページ内の SW_TEXT（11言語）
+│   ├── essay-call-2027.html # エッセイ募集 第1回（海外に住む日本人向け・日本語だけ・2027-02-01〜03-31）。応募の目印はタグ「海外暮らし2027」。このページを見た人には upload.html に「応募する」の行が出る（`essayCall2027`）。入口は index.html と start-writing.html（日本語のときだけ・締め切りで自動的に消える）。期日は deadlines.js
 │   ├── work-detail.html    # 作品詳細 (翻訳/編集依頼ボタン)
 │   ├── agreements.html     # 同意書 (3テンプレート+期限+進捗報告)
 │   ├── manga-translator.html  # マンガ翻訳ウィザード
