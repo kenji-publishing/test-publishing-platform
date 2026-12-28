@@ -54,6 +54,7 @@ const readerFeedbackRoutes = require('./routes/reader-feedback');
 const supportRoutes = require('./routes/support');
 const analyticsRoutes = require('./routes/analytics');
 const draftRoutes = require('./routes/drafts');
+const seriesRoutes = require('./routes/series');
 
 // Create Express app
 const app = express();
@@ -146,6 +147,7 @@ app.use('/api/feedback', readerFeedbackRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/drafts', draftRoutes);
+app.use('/api/series', seriesRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281657">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My series - AuctLect</title>
+    <script src="../js/config.js?v=202612281657"></script><!-- window.API_ORIGIN（ローカル開発時はlocalhost:3000へ向ける） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="../css/variables.css?v=202612281657" rel="stylesheet">
+    <link href="../css/style-new.css?v=202612281657" rel="stylesheet">
+    <link href="../css/components.css?v=202612281657" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612281657" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202612281657" rel="stylesheet">
+    <style>
+        /* 連載の管理（作家）。一覧 →（1つ選ぶ）→ 話と予約 */
+        .ms-wrap { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+        .ms-wrap h1 { font-size: 1.6rem; font-weight: 700; margin: 0 0 0.4rem; }
+        .ms-lead { color: var(--color-text-secondary, #5C564E); line-height: 1.75; margin-bottom: 1.25rem; }
+        .ms-card { background: var(--color-bg-card, #fff); border: 1px solid var(--color-border, #E5DED3); border-radius: 0.75rem; padding: 1rem 1.1rem; margin-bottom: 0.9rem; }
+        .ms-card h2 { font-size: 1.15rem; font-weight: 700; margin: 0 0 0.3rem; overflow-wrap: anywhere; }
+        .ms-meta { font-size: 0.88rem; color: var(--color-text-secondary, #5C564E); margin-bottom: 0.2rem; }
+        .ms-badge { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 1rem; margin-inline-end: 0.35rem;
+                    background: var(--color-bg-hover, #F3EEE6); color: var(--color-accent-dark, #6B5344); }
+        .ms-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+        .ms-actions .btn, .ms-row .btn, .ms-bulk .btn { border-radius: 2rem; padding: 0.4rem 1rem; font-size: 0.9rem; }
+        .ms-danger { background: none; border: 0; color: #A33A2B; text-decoration: underline; font-size: 0.88rem; padding: 0.4rem 0.3rem; }
+        .ms-link { background: none; border: 0; color: var(--color-text-secondary, #5C564E); text-decoration: underline; font-size: 0.88rem; padding: 0.4rem 0.3rem; }
+        .ms-form label { font-weight: 600; margin-bottom: 0.25rem; }
+        .ms-form .form-text { display: block; margin-top: 0.25rem; line-height: 1.6; }
+        .ms-cover-prev { width: 80px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 0.4rem; border: 1px solid var(--color-border, #E5DED3); margin-top: 0.5rem; display: block; }
+        .ms-row { border-top: 1px solid var(--color-border, #E5DED3); padding: 0.85rem 0; }
+        .ms-row-top { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+        .ms-ep-no { font-size: 0.82rem; font-weight: 600; color: var(--color-accent-dark, #6B5344); white-space: nowrap; }
+        .ms-ep-title { font-weight: 600; flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+        .ms-state { font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+        .ms-state.published { color: #23663A; }
+        .ms-state.scheduled { color: #8A5A00; }
+        .ms-state.draft { color: var(--color-text-secondary, #5C564E); }
+        .ms-row-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.55rem; }
+        .ms-row-tools input[type="datetime-local"], .ms-bulk input[type="datetime-local"] { max-width: 240px; }
+        .ms-bulk { background: #FBF6EC; border: 1px solid #E6D5B0; border-radius: 0.75rem; padding: 1rem 1.1rem; margin: 1rem 0; }
+        .ms-bulk h3 { font-size: 1.02rem; font-weight: 700; margin: 0 0 0.35rem; }
+        .ms-bulk p { font-size: 0.92rem; line-height: 1.7; margin: 0 0 0.6rem; }
+        .ms-bulk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+        .ms-note { font-size: 0.82rem; color: var(--color-text-secondary, #5C564E); margin-top: 0.5rem; }
+        .ms-msg { text-align: center; color: var(--color-text-secondary, #5C564E); padding: 2rem 0; }
+        .ms-backlink { display: inline-block; margin-bottom: 0.9rem; color: var(--color-accent-dark, #6B5344); font-weight: 600; text-decoration: none; }
+        /* アイコンと文字の間。Bootstrap の me-* は右から左の言語で逆側に付くので使わない */
+        .ic-gap { margin-inline-end: 0.45rem; }
+        [dir="rtl"] .ms-backlink i { transform: scaleX(-1); }
+        .ms-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+    <div id="navbar-container"></div>
+
+    <main class="ms-wrap" id="msMain">
+        <div id="msView"><div class="ms-msg"><i class="fas fa-spinner fa-spin"></i></div></div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/i18n.js?v=202612281657"></script>
+    <script src="../js/navbar.js?v=202612281657"></script>
+    <script src="../js/series-common.js?v=202612281657"></script>
+    <script>
+        // 連載の管理。文は js/series-common.js（11言語）。
+        // 画面は3つ: list（連載の一覧）/ detail（1つの連載の話と予約）/ form（作る・直す）
+        var msId = new URLSearchParams(location.search).get('id') || '';
+        var msMode = msId ? 'detail' : 'list';
+        var msList = null;       // 一覧
+        var msDetail = null;     // { series, episodes }
+        var msFormFor = null;    // 編集中の連載（null = 新規）
+        var msFormCover;         // undefined = 変えない / null = 外す / '/uploads/covers/…' = 新しい表紙
+        var msError = false;
+        var MS_CADENCES = ['daily', 'every2days', 'weekly', 'biweekly', 'monthly', 'quarterly', 'irregular'];
+        var MS_STATUSES = ['ongoing', 'hiatus', 'completed'];
+        var MS_LANGS = [['ja', '日本語'], ['en', 'English'], ['zh', '简体中文'], ['zh-TW', '繁體中文'], ['es', 'Español'], ['fr', 'Français'],
+                        ['de', 'Deutsch'], ['ko', '한국어'], ['ar', 'العربية'], ['pt', 'Português'], ['it', 'Italiano']];
+
+        function msUpload(url) { return /^\/uploads\//.test(url || '') ? (window.API_ORIGIN || '') + url : ''; }
+        function msFail(r) { return seriesT('saveFailed') + ((r && r.data && r.data.error) || ''); }
+
+        async function msLoad() {
+            if (!localStorage.getItem('token')) { location.href = 'login.html'; return; }
+            msError = false;
+            try {
+                if (msMode === 'detail') {
+                    var r = await seriesApi('GET', '/series/mine/' + encodeURIComponent(msId));
+                    if (r.status === 401) { location.href = 'login.html'; return; }
+                    if (r.status === 404) { msMode = 'list'; msId = ''; history.replaceState(null, '', 'my-series.html'); return msLoad(); }
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    msDetail = r.data;
+                } else {
+                    var l = await seriesApi('GET', '/series/mine');
+                    if (l.status === 401) { location.href = 'login.html'; return; }
+                    if (!l.ok) throw new Error('HTTP ' + l.status);
+                    msList = l.data.series || [];
+                }
+            } catch (e) {
+                console.error('Failed to load series:', e);
+                msError = true;
+            }
+            msRender();
+        }
+
+        function msRender() {
+            var main = document.getElementById('msMain');
+            if (seriesLang() === 'ar') main.setAttribute('dir', 'rtl'); else main.removeAttribute('dir');
+            document.title = seriesT('mTitle') + ' - AuctLect';
+            var view = document.getElementById('msView');
+            if (msError) { view.innerHTML = '<div class="ms-msg">' + seriesEsc(seriesT('loadFailed')) + '</div>'; return; }
+            if (msMode === 'form') view.innerHTML = msFormHtml();
+            else if (msMode === 'detail' && msDetail) view.innerHTML = msDetailHtml();
+            else if (msList) view.innerHTML = msListHtml();
+        }
+
+        // ---------- 一覧 ----------
+        function msListHtml() {
+            var h = '<div class="ms-top"><h1>' + seriesEsc(seriesT('mTitle')) + '</h1>' +
+                '<button type="button" class="btn btn-primary-custom" style="border-radius:2rem" data-act="new"><i class="fas fa-plus ic-gap"></i>' + seriesEsc(seriesT('mNew')) + '</button></div>' +
+                '<p class="ms-lead">' + seriesEsc(seriesT('mLead')) + '</p>';
+            if (msList.length === 0) return h + '<div class="ms-msg">' + seriesEsc(seriesT('mNone')) + '</div>';
+            return h + msList.map(function (s) {
+                return '<div class="ms-card">' +
+                    '<h2 dir="auto">' + seriesEsc(s.title) + '</h2>' +
+                    '<div class="ms-meta"><span class="ms-badge">' + seriesEsc(seriesT('st_' + s.status)) + '</span>' +
+                        '<span class="ms-badge">' + seriesEsc(seriesT('cad_' + s.cadence)) + '</span></div>' +
+                    '<div class="ms-meta">' + seriesEsc(seriesT('mCounts', { p: s.publishedCount, s: s.scheduledCount, d: s.draftCount })) +
+                        (s.followerCount ? ' ／ ' + seriesEsc(seriesT('followers', { n: s.followerCount })) : '') + '</div>' +
+                    (s.nextEpisodeAt ? '<div class="ms-meta">' + seriesEsc(seriesT('nextAt', { date: seriesDateTime(s.nextEpisodeAt) })) + '</div>' : '') +
+                    '<div class="ms-actions">' +
+                        '<a class="btn btn-primary-custom" href="my-series.html?id=' + encodeURIComponent(s.id) + '">' + seriesEsc(seriesT('open')) + '</a>' +
+                        '<a class="btn btn-soft-custom" href="upload.html?series=' + encodeURIComponent(s.id) + '"><i class="fas fa-plus ic-gap"></i>' + seriesEsc(seriesT('addEpisode')) + '</a>' +
+                    '</div></div>';
+            }).join('');
+        }
+
+        // ---------- 1つの連載 ----------
+        function msDetailHtml() {
+            var s = msDetail.series, eps = msDetail.episodes;
+            var id = encodeURIComponent(s.id);
+            var h = '<a class="ms-backlink" href="my-series.html"><i class="fas fa-arrow-left ic-gap"></i>' + seriesEsc(seriesT('back')) + '</a>' +
+                '<div class="ms-card">' +
+                    '<h2 dir="auto">' + seriesEsc(s.title) + '</h2>' +
+                    '<div class="ms-meta"><span class="ms-badge">' + seriesEsc(seriesT('st_' + s.status)) + '</span>' +
+                        '<span class="ms-badge">' + seriesEsc(seriesT('cad_' + s.cadence)) + '</span>' +
+                        (s.followerCount ? seriesEsc(seriesT('followers', { n: s.followerCount })) : '') + '</div>' +
+                    (s.nextEpisodeAt ? '<div class="ms-meta">' + seriesEsc(seriesT('nextAt', { date: seriesDateTime(s.nextEpisodeAt) })) + '</div>' : '') +
+                    '<div class="ms-actions">' +
+                        '<a class="btn btn-primary-custom" href="upload.html?series=' + id + '"><i class="fas fa-plus ic-gap"></i>' + seriesEsc(seriesT('addEpisode')) + '</a>' +
+                        '<button type="button" class="btn btn-soft-custom" data-act="edit">' + seriesEsc(seriesT('edit')) + '</button>' +
+                        '<a class="btn btn-soft-custom" href="series.html?id=' + id + '">' + seriesEsc(seriesT('viewPage')) + '</a>' +
+                        '<button type="button" class="ms-danger" data-act="delete">' + seriesEsc(seriesT('deleteSeries')) + '</button>' +
+                    '</div>' +
+                '</div>';
+
+            // 下書きをまとめて予約（間隔が決まっている連載で、下書きがあるとき）
+            var drafts = eps.filter(function (e) { return e.state === 'draft'; });
+            if (s.cadence !== 'irregular' && drafts.length > 0) {
+                h += '<div class="ms-bulk">' +
+                    '<h3><i class="far fa-calendar-plus ic-gap"></i>' + seriesEsc(seriesT('bulkTitle')) + '</h3>' +
+                    '<p>' + seriesEsc(seriesT('bulkHelp', { cadence: seriesT('cad_' + s.cadence) })) + '</p>' +
+                    '<div class="ms-bulk-tools">' +
+                        '<label for="msBulkStart" class="visually-hidden">' + seriesEsc(seriesT('bulkStart')) + '</label>' +
+                        '<input type="datetime-local" class="form-control" id="msBulkStart" aria-label="' + seriesEsc(seriesT('bulkStart')) + '">' +
+                        '<button type="button" class="btn btn-primary-custom" data-act="bulk">' + seriesEsc(seriesT('bulkDo')) + '</button>' +
+                    '</div>' +
+                    '<div class="ms-note">' + seriesEsc(seriesT('tzNote')) + '</div>' +
+                '</div>';
+            }
+
+            h += '<h2 style="font-size:1.15rem;font-weight:700;margin:1.5rem 0 0.4rem">' + seriesEsc(seriesT('allEpisodes')) + (eps.length ? ' (' + eps.length + ')' : '') + '</h2>';
+            if (eps.length === 0) return h + '<div class="ms-msg">' + seriesEsc(seriesT('episodesYetNone')) + '</div>';
+            h += eps.map(function (e) {
+                var wid = seriesEsc(e.workId);
+                var state = e.state === 'published' ? seriesT('sPublished')
+                          : e.state === 'scheduled' ? seriesT('sScheduled', { date: seriesDateTime(e.publishAt) })
+                          : seriesT('sDraft');
+                var tools = '<a class="btn btn-soft-custom" href="upload.html?edit=' + encodeURIComponent(e.workId) + '">' + seriesEsc(seriesT('edit')) + '</a>';
+                if (e.state !== 'published') {
+                    tools += '<input type="datetime-local" class="form-control" data-when="' + wid + '" aria-label="' + seriesEsc(seriesT('publishAt')) + '" value="' +
+                                seriesEsc(e.publishAt ? seriesToInputValue(e.publishAt) : '') + '">' +
+                             '<button type="button" class="btn btn-primary-custom" data-act="schedule" data-work="' + wid + '">' + seriesEsc(seriesT('schedule')) + '</button>';
+                    if (e.state === 'scheduled') {
+                        tools += '<button type="button" class="ms-link" data-act="unschedule" data-work="' + wid + '">' + seriesEsc(seriesT('cancelSchedule')) + '</button>';
+                    }
+                } else {
+                    tools += '<a class="btn btn-soft-custom" href="work-detail.html?id=' + encodeURIComponent(e.workId) + '">' + seriesEsc(seriesT('details')) + '</a>';
+                }
+                var price = e.isFree || !Number(e.price) ? seriesT('free')
+                          : (typeof formatWorkPrice === 'function' ? formatWorkPrice(e.price, e.currency) : (e.price + ' ' + e.currency));
+                return '<div class="ms-row">' +
+                    '<div class="ms-row-top">' +
+                        (e.episodeNo != null ? '<span class="ms-ep-no">' + seriesEsc(seriesT('epNo', { n: e.episodeNo })) + '</span>' : '') +
+                        '<span class="ms-ep-title" dir="auto">' + seriesEsc(e.title) + '</span>' +
+                        '<span class="ms-meta">' + seriesEsc(price) + '</span>' +
+                        '<span class="ms-state ' + seriesEsc(e.state) + '">' + seriesEsc(state) + '</span>' +
+                    '</div>' +
+                    '<div class="ms-row-tools">' + tools + '</div>' +
+                '</div>';
+            }).join('');
+            return h + '<div class="ms-note">' + seriesEsc(seriesT('tzNote')) + '</div>';
+        }
+
+        // ---------- 作る・直す ----------
+        function msFormHtml() {
+            var s = msFormFor || { title: '', description: '', language: seriesLang(), cadence: 'weekly', status: 'ongoing' };
+            var opt = function (v, label, cur) { return '<option value="' + seriesEsc(v) + '"' + (v === cur ? ' selected' : '') + '>' + seriesEsc(label) + '</option>'; };
+            var cover = msFormCover !== undefined ? msFormCover : s.coverImage;
+            return '<h1>' + seriesEsc(msFormFor ? seriesT('edit') : seriesT('mNew')) + '</h1>' +
+                '<form class="ms-form ms-card" id="msForm">' +
+                    '<div class="mb-3"><label for="msfTitle" class="form-label">' + seriesEsc(seriesT('fTitle')) + '</label>' +
+                        '<input type="text" class="form-control" id="msfTitle" maxlength="300" required dir="auto" value="' + seriesEsc(s.title) + '"></div>' +
+                    '<div class="mb-3"><label for="msfDesc" class="form-label">' + seriesEsc(seriesT('fDesc')) + '</label>' +
+                        '<textarea class="form-control" id="msfDesc" rows="5" maxlength="5000" dir="auto">' + seriesEsc(s.description) + '</textarea></div>' +
+                    '<div class="mb-3"><label for="msfLang" class="form-label">' + seriesEsc(seriesT('fLang')) + '</label>' +
+                        '<select class="form-select" id="msfLang">' + MS_LANGS.map(function (l) { return opt(l[0], l[1], s.language); }).join('') + '</select></div>' +
+                    '<div class="mb-3"><label for="msfCadence" class="form-label">' + seriesEsc(seriesT('fCadence')) + '</label>' +
+                        '<select class="form-select" id="msfCadence">' + MS_CADENCES.map(function (c) { return opt(c, seriesT('cad_' + c), s.cadence); }).join('') + '</select>' +
+                        '<small class="form-text text-secondary">' + seriesEsc(seriesT('fCadenceHelp')) + '</small></div>' +
+                    '<div class="mb-3"><label for="msfStatus" class="form-label">' + seriesEsc(seriesT('fStatus')) + '</label>' +
+                        '<select class="form-select" id="msfStatus">' + MS_STATUSES.map(function (c) { return opt(c, seriesT('st_' + c), s.status); }).join('') + '</select></div>' +
+                    '<div class="mb-3"><label for="msfNext" class="form-label">' + seriesEsc(seriesT('fNext')) + '</label>' +
+                        '<input type="datetime-local" class="form-control" id="msfNext" style="max-width:260px" value="' +
+                            seriesEsc(s.manualNextEpisodeAt ? seriesToInputValue(s.manualNextEpisodeAt) : '') + '">' +
+                        '<small class="form-text text-secondary">' + seriesEsc(seriesT('fNextHelp')) + ' ' + seriesEsc(seriesT('tzNote')) + '</small></div>' +
+                    '<div class="mb-3"><label for="msfCover" class="form-label">' + seriesEsc(seriesT('fCover')) + '</label>' +
+                        '<input type="file" class="form-control" id="msfCover" accept="image/jpeg,image/png,image/webp,image/gif">' +
+                        (msUpload(cover) ? '<img class="ms-cover-prev" alt="" src="' + seriesEsc(msUpload(cover)) + '">' : '') + '</div>' +
+                    '<div class="ms-actions">' +
+                        '<button type="submit" class="btn btn-primary-custom" id="msfSave">' + seriesEsc(seriesT('save')) + '</button>' +
+                        '<button type="button" class="btn btn-soft-custom" data-act="cancel">' + seriesEsc(seriesT('cancel')) + '</button>' +
+                    '</div>' +
+                '</form>';
+        }
+
+        async function msSaveForm() {
+            var btn = document.getElementById('msfSave');
+            btn.disabled = true;
+            try {
+                // 表紙を選んでいれば先に置く（作品の表紙と同じ受け口・同じ置き場）
+                var file = document.getElementById('msfCover').files[0];
+                if (file) {
+                    var fd = new FormData();
+                    fd.append('cover', file);
+                    var up = await fetch((window.API_ORIGIN || '') + '/api/works/upload-cover', {
+                        method: 'POST', headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }, body: fd
+                    });
+                    var upData = null;
+                    try { upData = await up.json(); } catch (e) {}
+                    if (!up.ok || !upData || !upData.url) throw new Error((upData && upData.error) || ('HTTP ' + up.status));
+                    msFormCover = upData.url;
+                }
+                var next = document.getElementById('msfNext').value;
+                var body = {
+                    title: document.getElementById('msfTitle').value,
+                    description: document.getElementById('msfDesc').value,
+                    language: document.getElementById('msfLang').value,
+                    cadence: document.getElementById('msfCadence').value,
+                    status: document.getElementById('msfStatus').value,
+                    nextEpisodeAt: next ? new Date(next).toISOString() : ''
+                };
+                if (msFormCover !== undefined) body.coverImage = msFormCover;
+                var r = msFormFor
+                    ? await seriesApi('PUT', '/series/' + encodeURIComponent(msFormFor.id), body)
+                    : await seriesApi('POST', '/series', body);
+                if (!r.ok) throw new Error(r.data.error || ('HTTP ' + r.status));
+                // 保存したら、その連載の「話と予約」へ
+                location.href = 'my-series.html?id=' + encodeURIComponent(r.data.series.id);
+            } catch (e) {
+                alert(seriesT('saveFailed') + (e.message || ''));
+                btn.disabled = false;
+            }
+        }
+
+        // ---------- 予約 ----------
+        async function msSchedule(workId, iso) {
+            var r = await seriesApi('PUT', '/works/' + encodeURIComponent(workId), { publishAt: iso });
+            if (!r.ok) { alert(msFail(r)); return false; }
+            return true;
+        }
+
+        async function msBulk(btn) {
+            var s = msDetail.series;
+            var startValue = (document.getElementById('msBulkStart') || {}).value;
+            var start = startValue ? new Date(startValue) : null;
+            if (!start || isNaN(start.getTime()) || start.getTime() <= Date.now()) { alert(seriesT('pickDate')); return; }
+            var drafts = msDetail.episodes.filter(function (e) { return e.state === 'draft'; });
+            if (drafts.length === 0) { alert(seriesT('bulkNone')); return; }
+            btn.disabled = true;
+            var done = 0;
+            for (var i = 0; i < drafts.length; i++) {
+                var when = seriesAddCadence(start, s.cadence, i);
+                if (!when) break;
+                // 1件でも断られたら（1年より先・AI作品の上限など）そこで止める。済んだ分は予約されたまま
+                if (!(await msSchedule(drafts[i].workId, when.toISOString()))) break;
+                done++;
+            }
+            if (done > 0) alert(seriesT('bulkDone', { n: done }));
+            await msLoad();
+        }
+
+        document.getElementById('msView').addEventListener('click', async function (ev) {
+            var el = ev.target.closest('[data-act]');
+            if (!el) return;
+            var act = el.getAttribute('data-act');
+            if (act === 'new') { msFormFor = null; msFormCover = undefined; msMode = 'form'; msRender(); window.scrollTo(0, 0); }
+            else if (act === 'edit') { msFormFor = msDetail.series; msFormCover = undefined; msMode = 'form'; msRender(); window.scrollTo(0, 0); }
+            else if (act === 'cancel') { msMode = msId ? 'detail' : 'list'; msRender(); }
+            else if (act === 'delete') {
+                if (!confirm(seriesT('deleteConfirm', { title: msDetail.series.title }))) return;
+                var r = await seriesApi('DELETE', '/series/' + encodeURIComponent(msDetail.series.id));
+                if (!r.ok) { alert(msFail(r)); return; }
+                location.href = 'my-series.html';
+            }
+            else if (act === 'schedule') {
+                var wid = el.getAttribute('data-work');
+                var input = document.querySelector('[data-when="' + wid + '"]');
+                var d = input && input.value ? new Date(input.value) : null;
+                if (!d || isNaN(d.getTime()) || d.getTime() <= Date.now()) { alert(seriesT('pickDate')); return; }
+                el.disabled = true;
+                await msSchedule(wid, d.toISOString());
+                await msLoad();
+            }
+            else if (act === 'unschedule') {
+                el.disabled = true;
+                await msSchedule(el.getAttribute('data-work'), '');
+                await msLoad();
+            }
+            else if (act === 'bulk') { await msBulk(el); }
+        });
+        document.getElementById('msView').addEventListener('submit', function (ev) {
+            if (ev.target && ev.target.id === 'msForm') { ev.preventDefault(); msSaveForm(); }
+        });
+        // 入力中の画面で言語を変えても、入力は消さない（フォームは描き直さない）
+        document.addEventListener('languageChanged', function () { if (msMode !== 'form') msRender(); });
+        msLoad();
+    </script>
+</body>
+</html>

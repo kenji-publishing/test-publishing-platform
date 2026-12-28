@@ -25,6 +25,8 @@ const path = require('path');
 const fs = require('fs');
 const { REVENUE_SHARES, generateAgreementHash } = require('../config/revenue');
 const { createNotification } = require('../services/notificationService');
+// 連載（series）と予約公開。入力の確かめと、フォローしている人への知らせ
+const { readSchedule, resolveSeries, resolveEpisodeNo, announceEpisode } = require('../services/seriesService');
 
 // ===== 対象年齢と内容の注意表示（migration 047）=====
 // 運用方針: 露骨な性的描写は禁止のため '18' は受け付けない（全年齢に丸める）。
@@ -255,7 +257,8 @@ router.get('/my', authenticate, async (req, res) => {
                     view_count, like_count, comment_count, page_count,
                     price, currency, is_free, language, original_language,
                     content_type, genre, ai_text_usage, ai_cover_usage, ai_translation_usage, needs_translation_review,
-                    original_work_id, created_at, updated_at, published_at
+                    original_work_id, created_at, updated_at, published_at,
+                    series_id, episode_no, publish_at
              FROM works
              WHERE author_id = $1 AND status != 'deleted'
              ORDER BY updated_at DESC`,
@@ -374,6 +377,9 @@ router.get('/', async (req, res) => {
                    w.is_adult, w.age_rating, w.content_warnings,
                    w.is_ai_generated, w.ai_tools_used,
                    w.ai_text_usage, w.ai_cover_usage, w.ai_translation_usage, w.needs_translation_review,
+                   -- 連載の話なら、連載の題名と話数（カードに「連載・第◯話」と出す）
+                   w.series_id, w.episode_no,
+                   (SELECT s.title FROM series s WHERE s.series_id = w.series_id) AS series_title,
                    u.user_id as author_id,
                    -- ペンネームが無いときの本名への切り替えはここで済ませる。
                    -- 本名をそのまま返して画面側で選ばせると、ペンネームを設定した
@@ -794,11 +800,36 @@ router.get('/:workId', async (req, res) => {
             [work.original_work_id || null, req.params.workId]
         );
 
+        // 連載の話なら、連載の題名と前後の話（公開中のものだけ）を添える
+        let series = null;
+        if (work.series_id) {
+            const sr = await db.query(
+                `SELECT s.series_id, s.title, s.status, s.cadence,
+                        (SELECT COUNT(*)::int FROM works e WHERE e.series_id = s.series_id AND e.status = 'published') AS episode_count
+                   FROM series s WHERE s.series_id = $1`, [work.series_id]);
+            if (sr.rows.length > 0) {
+                const near = await db.query(
+                    `SELECT work_id, title, episode_no FROM works
+                      WHERE series_id = $1 AND status = 'published' AND work_id <> $2 AND episode_no IS NOT NULL
+                      ORDER BY episode_no`, [work.series_id, work.work_id]);
+                const no = work.episode_no;
+                const prev = no == null ? null : near.rows.filter(e => e.episode_no < no).pop() || null;
+                const next = no == null ? null : near.rows.find(e => e.episode_no > no) || null;
+                const brief = e => e && { workId: e.work_id, title: e.title, episodeNo: e.episode_no };
+                series = {
+                    id: sr.rows[0].series_id, title: sr.rows[0].title, status: sr.rows[0].status,
+                    cadence: sr.rows[0].cadence, episodeCount: sr.rows[0].episode_count,
+                    episodeNo: no, prev: brief(prev), next: brief(next)
+                };
+            }
+        }
+
         res.json({
             success: true,
             work: {
                 ...work,
                 userLiked,
+                series,
                 // 1件だけ（＝他の版が無い）ときは出す意味がないので空にする
                 versions: versions.rows.length > 1 ? versions.rows : [],
                 content: undefined // Don't send full content
@@ -1389,7 +1420,10 @@ router.post('/', authenticate, async (req, res) => {
             needsTranslationReview,
             ageRating,
             contentWarnings,
-            originalWorkId
+            originalWorkId,
+            seriesId,
+            episodeNo,
+            publishAt
         } = req.body;
 
         // Whitelist currency and publish status
@@ -1417,8 +1451,16 @@ router.post('/', authenticate, async (req, res) => {
         // 翻訳元がさらに翻訳版だった場合は、その大元に付け替えて版の集まりを1つに保つ
         const originalId = await resolveOriginalWork(originalWorkId, req.user.userId, null);
 
-        // AIが主に書いた作品は、公開できる数に上限がある（config/publishLimits.js）
-        if (countsTowardAiLimit(workStatus, aiText, originalId)) {
+        // 連載の話として登録する場合の連載と話数。自分の連載だけを指せる
+        const workSeriesId = (await resolveSeries(seriesId, req.user.userId)) || null;
+        const workEpisodeNo = workSeriesId ? await resolveEpisodeNo(workSeriesId, episodeNo, null) : null;
+        // 予約公開。状態は下書きのまま日時だけ入れておき、時刻が来たら scripts/publish-scheduled.js が公開する。
+        // いますぐ公開するときは予約は意味が無いので捨てる
+        const scheduledAt = workStatus === 'draft' ? (readSchedule(publishAt) || null) : null;
+
+        // AIが主に書いた作品は、公開できる数に上限がある（config/publishLimits.js）。
+        // 予約も「公開する」に数える（予約の時点で断らないと、当日になって公開されず連載が止まる）
+        if (countsTowardAiLimit(scheduledAt ? 'published' : workStatus, aiText, originalId)) {
             const refused = await checkAiPublishLimit(req.user.userId, null);
             if (refused) return res.status(refused.status).json(refused.body);
         }
@@ -1453,8 +1495,8 @@ router.post('/', authenticate, async (req, res) => {
                     word_count, page_count, currency, status,
                     ai_text_usage, ai_cover_usage, ai_translation_usage,
                     age_rating, content_warnings, author_name, original_work_id, needs_translation_review,
-                    published_at
-                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
+                    published_at, series_id, episode_no, publish_at
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33)
                  RETURNING *`,
                 [
                     req.user.userId,
@@ -1489,7 +1531,10 @@ router.post('/', authenticate, async (req, res) => {
                     needsTranslationReview === true,
                     // 公開した日。あとで削除しても残り、AIが主に書いた作品の上限
                     // （config/publishLimits.js）が「消して出し直す」で抜けられないようにする
-                    workStatus === 'published' ? new Date() : null
+                    workStatus === 'published' ? new Date() : null,
+                    workSeriesId,
+                    workEpisodeNo,
+                    scheduledAt
                 ]
             );
             work = result.rows[0];
@@ -1503,6 +1548,9 @@ router.post('/', authenticate, async (req, res) => {
             client.release();
         }
 
+        // 連載の話をいま公開したなら、フォローしている人に知らせる（非同期・失敗しても本処理に影響なし）
+        if (work.status === 'published' && work.series_id) announceEpisode(work.work_id);
+
         res.status(201).json({
             success: true,
             message: 'Work created successfully',
@@ -1510,7 +1558,7 @@ router.post('/', authenticate, async (req, res) => {
         });
     } catch (error) {
         console.error('Create work error:', error);
-        res.status(error.status || 500).json({ error: error.message });
+        res.status(error.status || 500).json({ error: error.message, code: error.code });
     }
 });
 
@@ -1522,7 +1570,7 @@ router.put('/:workId', authenticate, async (req, res) => {
     try {
         // Check if user is the author
         const checkResult = await db.query(
-            'SELECT author_id, status, ai_text_usage, original_work_id FROM works WHERE work_id = $1',
+            'SELECT author_id, status, ai_text_usage, original_work_id, series_id, episode_no, publish_at FROM works WHERE work_id = $1',
             [req.params.workId]
         );
 
@@ -1540,7 +1588,8 @@ router.put('/:workId', authenticate, async (req, res) => {
             isAiGenerated, aiToolsUsed, previewPercent, currency,
             aiTextUsage, aiCoverUsage, aiTranslationUsage,
             needsTranslationReview,
-            ageRating, contentWarnings, originalWorkId, language
+            ageRating, contentWarnings, originalWorkId, language,
+            seriesId, episodeNo, publishAt
         } = req.body;
 
         const SUPPORTED_CURRENCIES = ['USD', 'JPY', 'EUR', 'GBP', 'KRW', 'CNY', 'BRL', 'SAR'];
@@ -1570,13 +1619,34 @@ router.put('/:workId', authenticate, async (req, res) => {
 
         // AIが主に書いた作品の上限（config/publishLimits.js）。
         // この編集で「数に入る作品」に変わるときだけ確かめる（すでに数に入っている作品の手直しは止めない）
+        const before = checkResult.rows[0];
+        const afterStatus = status || before.status;
+
+        // 連載と話数。送られてこなければ今のまま、空で送られたら連載から外す
+        const seriesNew = await resolveSeries(seriesId, req.user.userId);
+        const afterSeries = seriesNew === undefined ? before.series_id : seriesNew;
+        let episodeNew;   // undefined = 今のまま
+        if (!afterSeries) {
+            if (before.episode_no !== null) episodeNew = null;
+        } else if (episodeNo !== undefined && episodeNo !== null && episodeNo !== '') {
+            episodeNew = await resolveEpisodeNo(afterSeries, episodeNo, req.params.workId);
+        } else if (afterSeries !== before.series_id || before.episode_no === null) {
+            // 連載に入れた（または移した）のに話数の指定が無いときは、最後の話の次にする
+            episodeNew = await resolveEpisodeNo(afterSeries, undefined, req.params.workId);
+        }
+
+        // 予約公開。下書きの間だけ意味がある。公開中・公開する編集では予約を消す。
+        // 送られてこなければ今のまま、空で送られたら予約を取り消す
+        const scheduleNew = afterStatus === 'draft' ? readSchedule(publishAt) : null;
+        const afterSchedule = scheduleNew === undefined ? before.publish_at : scheduleNew;
+
         {
-            const before = checkResult.rows[0];
-            const afterStatus = status || before.status;
             const afterAi = aiText || before.ai_text_usage;
             const afterOriginal = originalId === undefined ? before.original_work_id : originalId;
-            if (countsTowardAiLimit(afterStatus, afterAi, afterOriginal)
-                && !countsTowardAiLimit(before.status, before.ai_text_usage, before.original_work_id)) {
+            // 予約も「公開する」に数える（予約の時点で断る。登録のときと同じ）
+            const effective = (st, scheduled) => (st === 'draft' && scheduled) ? 'published' : st;
+            if (countsTowardAiLimit(effective(afterStatus, afterSchedule), afterAi, afterOriginal)
+                && !countsTowardAiLimit(effective(before.status, before.publish_at), before.ai_text_usage, before.original_work_id)) {
                 const refused = await checkAiPublishLimit(req.user.userId, req.params.workId);
                 if (refused) return res.status(refused.status).json(refused.body);
             }
@@ -1624,6 +1694,10 @@ router.put('/:workId', authenticate, async (req, res) => {
                  -- 紐づけは「外す」操作もあるためCOALESCEでは扱えない。
                  -- $25 が真のときだけ $26 の値（NULL可）で置き換える
                  original_work_id = CASE WHEN $25::boolean THEN $26::uuid ELSE original_work_id END,
+                 -- 連載・話数・予約日時も「外す／取り消す」があるので同じ書き方
+                 series_id = CASE WHEN $29::boolean THEN $30::uuid ELSE series_id END,
+                 episode_no = CASE WHEN $31::boolean THEN $32::int ELSE episode_no END,
+                 publish_at = CASE WHEN $33::boolean THEN $34::timestamptz ELSE publish_at END,
                  is_adult = CASE WHEN $22 IS NULL THEN COALESCE($11, is_adult) ELSE ($22 = '18') END,
                  updated_at = CURRENT_TIMESTAMP,
                  published_at = CASE
@@ -1640,9 +1714,18 @@ router.put('/:workId', authenticate, async (req, res) => {
                 aiText, aiCover, aiTranslation, rating, warnings, workAuthorName,
                 originalId !== undefined, originalId === undefined ? null : originalId,
                 needsTranslationReview === undefined ? null : (needsTranslationReview === true),
-                workLanguage
+                workLanguage,
+                seriesNew !== undefined, seriesNew === undefined ? null : seriesNew,
+                episodeNew !== undefined, episodeNew === undefined ? null : episodeNew,
+                scheduleNew !== undefined, scheduleNew === undefined ? null : scheduleNew
             ]
         );
+
+        // 連載の話がこの編集で公開されたなら、フォローしている人に知らせる
+        // （すでに知らせた話は announceEpisode が飛ばす。非同期・失敗しても本処理に影響なし）
+        if (result.rows[0] && result.rows[0].status === 'published' && result.rows[0].series_id) {
+            announceEpisode(req.params.workId);
+        }
 
         // Sync collaborators only when the client sent the field
         // (older clients that omit it keep the existing collaborators)
@@ -1677,7 +1760,7 @@ router.put('/:workId', authenticate, async (req, res) => {
     } catch (error) {
         console.error('Update work error:', error);
         // 翻訳元の指定が不正な場合など、原因が利用者側にあるものは400で返す
-        res.status(error.status || 500).json({ error: error.message });
+        res.status(error.status || 500).json({ error: error.message, code: error.code });
     }
 });
 

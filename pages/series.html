@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612281657">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Series - AuctLect</title>
+    <script src="../js/config.js?v=202612281657"></script><!-- window.API_ORIGIN（ローカル開発時はlocalhost:3000へ向ける） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="../css/variables.css?v=202612281657" rel="stylesheet">
+    <link href="../css/style-new.css?v=202612281657" rel="stylesheet">
+    <link href="../css/components.css?v=202612281657" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612281657" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202612281657" rel="stylesheet">
+    <style>
+        /* 連載のページ（読者が見る）。スマホで読むことを第一に、1列 */
+        .sr-wrap { max-width: 820px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+        .sr-head { display: flex; gap: 1.25rem; align-items: flex-start; }
+        .sr-cover { flex: 0 0 150px; width: 150px; aspect-ratio: 2 / 3; border-radius: 0.5rem; object-fit: cover;
+                    background: var(--color-bg-hover, #F3EEE6); border: 1px solid var(--color-border, #E5DED3); }
+        .sr-cover.empty { display: flex; align-items: center; justify-content: center; color: var(--color-accent, #8B7355); font-size: 2.5rem; }
+        .sr-info { flex: 1; min-width: 0; }
+        .sr-info h1 { font-size: 1.6rem; font-weight: 700; line-height: 1.4; margin: 0 0 0.35rem; overflow-wrap: anywhere; }
+        .sr-author { color: var(--color-text-secondary, #5C564E); margin-bottom: 0.6rem; }
+        .sr-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+        .sr-badge { font-size: 0.82rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 1rem;
+                    background: var(--color-bg-hover, #F3EEE6); color: var(--color-accent-dark, #6B5344); }
+        .sr-badge.status-ongoing { background: #E7F3EA; color: #23663A; }
+        .sr-badge.status-hiatus { background: #FBF0DA; color: #8A5A00; }
+        .sr-badge.status-completed { background: #E8ECF4; color: #34466B; }
+        .sr-next { font-weight: 600; margin-bottom: 0.4rem; }
+        .sr-next i { color: var(--color-accent, #8B7355); margin-inline-end: 0.35rem; }
+        .sr-followers { font-size: 0.88rem; color: var(--color-text-secondary, #5C564E); }
+        .sr-desc { white-space: pre-wrap; line-height: 1.85; margin: 1.25rem 0; overflow-wrap: anywhere; }
+        .sr-follow { background: var(--color-bg-card, #fff); border: 1px solid var(--color-border, #E5DED3); border-radius: 0.75rem;
+                     padding: 0.9rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+        .sr-follow .btn { border-radius: 2rem; padding: 0.5rem 1.4rem; font-weight: 600; }
+        .sr-follow-help { flex: 1 1 220px; font-size: 0.9rem; color: var(--color-text-secondary, #5C564E); margin: 0; }
+        .sr-follow label { font-size: 0.92rem; margin: 0; display: flex; align-items: center; gap: 0.45rem; }
+        .sr-unfollow { background: none; border: 0; padding: 0; font-size: 0.88rem; color: var(--color-text-secondary, #5C564E); text-decoration: underline; }
+        .sr-list-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 2rem 0 0.5rem; }
+        .sr-list-head h2 { font-size: 1.2rem; font-weight: 700; margin: 0; }
+        .sr-order { background: none; border: 1px solid var(--color-border, #E5DED3); border-radius: 2rem; padding: 0.3rem 0.9rem; font-size: 0.88rem; }
+        .sr-ep { display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 0; border-top: 1px solid var(--color-border, #E5DED3); }
+        /* a.〜 と書くのは、mobile-fixes.css の「リンクは inline-flex」（a:not(.navbar-brand)）に勝つため。
+           負けると、話数・題名・日付が横1行に詰まる */
+        a.sr-ep-main { flex: 1; min-width: 0; text-decoration: none; color: inherit; display: block; }
+        /* アイコンと文字の間。Bootstrap の me-* は右から左の言語で逆側に付くので使わない */
+        .ic-gap { margin-inline-end: 0.45rem; }
+        .sr-ep-no { font-size: 0.82rem; color: var(--color-accent-dark, #6B5344); font-weight: 600; }
+        .sr-ep-title { font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+        .sr-ep-main:hover .sr-ep-title { color: var(--color-accent, #8B7355); }
+        .sr-ep-meta { font-size: 0.82rem; color: var(--color-text-secondary, #5C564E); }
+        .sr-ep-side { flex: 0 0 auto; text-align: end; display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; }
+        .sr-price { font-weight: 700; white-space: nowrap; }
+        .sr-price.free, .sr-price.owned { color: #23663A; }
+        .sr-ep-side .btn { border-radius: 2rem; padding: 0.3rem 0.95rem; font-size: 0.88rem; white-space: nowrap; }
+        .sr-empty, .sr-msg { text-align: center; color: var(--color-text-secondary, #5C564E); padding: 2.5rem 0; }
+        .sr-manage { display: inline-block; margin-top: 0.75rem; font-weight: 600; color: var(--color-accent-dark, #6B5344); text-decoration: underline; }
+        @media (max-width: 575px) {
+            .sr-cover { flex-basis: 96px; width: 96px; }
+            .sr-info h1 { font-size: 1.25rem; }
+            .sr-ep { align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div id="navbar-container"></div>
+
+    <main class="sr-wrap" id="srMain">
+        <div class="sr-msg" id="srMsg"><i class="fas fa-spinner fa-spin"></i></div>
+        <div id="srBody" style="display:none">
+            <div class="sr-head">
+                <div id="srCoverBox"></div>
+                <div class="sr-info">
+                    <h1 id="srTitle" dir="auto"></h1>
+                    <div class="sr-author" id="srAuthor" dir="auto"></div>
+                    <div class="sr-badges" id="srBadges"></div>
+                    <div class="sr-next" id="srNext" style="display:none"></div>
+                    <div class="sr-followers" id="srFollowers"></div>
+                    <a class="sr-manage" id="srManage" style="display:none"></a>
+                </div>
+            </div>
+            <p class="sr-desc" id="srDesc" dir="auto"></p>
+            <div class="sr-follow" id="srFollowBox">
+                <button type="button" class="btn btn-primary-custom" id="srFollowBtn"></button>
+                <p class="sr-follow-help" id="srFollowHelp"></p>
+                <label id="srEmailLabel" style="display:none"><input type="checkbox" id="srEmail"> <span id="srEmailText"></span></label>
+                <button type="button" class="sr-unfollow" id="srUnfollow" style="display:none"></button>
+            </div>
+            <div class="sr-list-head">
+                <h2 id="srListTitle"></h2>
+                <button type="button" class="sr-order" id="srOrder"></button>
+            </div>
+            <div id="srList"></div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/i18n.js?v=202612281657"></script>
+    <script src="../js/navbar.js?v=202612281657"></script>
+    <script src="../js/series-common.js?v=202612281657"></script>
+    <script>
+        // 連載のページ。文は js/series-common.js（11言語）。
+        var srId = new URLSearchParams(location.search).get('id') || '';
+        var srData = null;      // { series, episodes }
+        var srMe = { following: false, emailEnabled: false, ownedWorkIds: [], isAuthor: false };
+        var srNewestFirst = false;
+        var srState = 'loading'; // loading | ok | notFound | failed
+        var srBusy = false;
+
+        function srLoggedIn() { return !!localStorage.getItem('token'); }
+        function srUpload(url) { return /^\/uploads\//.test(url || '') ? (window.API_ORIGIN || '') + url : ''; }
+
+        async function srLoad() {
+            if (!/^[0-9a-f-]{36}$/i.test(srId)) { srState = 'notFound'; srRender(); return; }
+            try {
+                var r = await seriesApi('GET', '/series/' + encodeURIComponent(srId));
+                if (r.status === 404) { srState = 'notFound'; srRender(); return; }
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                srData = r.data;
+                srState = 'ok';
+                // 最新話から読みたい連載（話が多い）では、初めから最新話を上にする
+                srNewestFirst = srData.episodes.length > 20;
+                if (srLoggedIn()) {
+                    var me = await seriesApi('GET', '/series/' + encodeURIComponent(srId) + '/me');
+                    if (me.ok) srMe = me.data;
+                }
+            } catch (e) {
+                console.error('Failed to load series:', e);
+                srState = 'failed';
+            }
+            srRender();
+        }
+
+        function srRender() {
+            var msg = document.getElementById('srMsg'), body = document.getElementById('srBody');
+            var main = document.getElementById('srMain');
+            if (seriesLang() === 'ar') main.setAttribute('dir', 'rtl'); else main.removeAttribute('dir');
+            if (srState !== 'ok') {
+                body.style.display = 'none'; msg.style.display = '';
+                if (srState === 'notFound') msg.textContent = seriesT('notFound');
+                else if (srState === 'failed') msg.textContent = seriesT('loadFailed');
+                return;
+            }
+            msg.style.display = 'none'; body.style.display = '';
+            var s = srData.series, eps = srData.episodes;
+            document.title = s.title + ' - AuctLect';
+            document.getElementById('srTitle').textContent = s.title;
+            document.getElementById('srAuthor').textContent = s.authorName || '';
+            document.getElementById('srDesc').textContent = s.description || '';
+
+            // 表紙。連載に無ければ1話目の表紙を借りる
+            var coverUrl = srUpload(s.coverImage) || srUpload((eps[0] || {}).coverImage);
+            document.getElementById('srCoverBox').innerHTML = coverUrl
+                ? '<img class="sr-cover" alt="" src="' + seriesEsc(coverUrl) + '">'
+                : '<div class="sr-cover empty"><i class="fas fa-book-open"></i></div>';
+
+            document.getElementById('srBadges').innerHTML =
+                '<span class="sr-badge status-' + seriesEsc(s.status) + '">' + seriesEsc(seriesT('st_' + s.status)) + '</span>' +
+                (s.status === 'ongoing' ? '<span class="sr-badge">' + seriesEsc(seriesT('cad_' + s.cadence)) + '</span>' : '');
+
+            var next = document.getElementById('srNext');
+            if (s.nextEpisodeAt && s.status !== 'completed') {
+                next.style.display = '';
+                next.innerHTML = '<i class="far fa-calendar"></i>' + seriesEsc(seriesT('nextAt', { date: seriesDate(s.nextEpisodeAt) }));
+            } else next.style.display = 'none';
+
+            document.getElementById('srFollowers').textContent = s.followerCount > 0 ? seriesT('followers', { n: s.followerCount }) : '';
+
+            var manage = document.getElementById('srManage');
+            if (srMe.isAuthor) {
+                manage.style.display = ''; manage.textContent = seriesT('manage');
+                manage.href = 'my-series.html?id=' + encodeURIComponent(s.id);
+            } else manage.style.display = 'none';
+
+            // フォロー（自分の連載では出さない）
+            var box = document.getElementById('srFollowBox');
+            box.style.display = srMe.isAuthor ? 'none' : '';
+            var btn = document.getElementById('srFollowBtn');
+            btn.innerHTML = srMe.following
+                ? '<i class="fas fa-check ic-gap"></i>' + seriesEsc(seriesT('following'))
+                : '<i class="fas fa-plus ic-gap"></i>' + seriesEsc(seriesT('follow'));
+            btn.className = 'btn ' + (srMe.following ? 'btn-soft-custom' : 'btn-primary-custom');
+            btn.disabled = srMe.following;
+            document.getElementById('srFollowHelp').textContent = seriesT('followHelp');
+            document.getElementById('srFollowHelp').style.display = srMe.following ? 'none' : '';
+            document.getElementById('srEmailLabel').style.display = srMe.following ? '' : 'none';
+            document.getElementById('srEmailText').textContent = seriesT('followEmail');
+            document.getElementById('srEmail').checked = !!srMe.emailEnabled;
+            var un = document.getElementById('srUnfollow');
+            un.style.display = srMe.following ? '' : 'none';
+            un.textContent = seriesT('unfollow');
+
+            // 話の一覧
+            document.getElementById('srListTitle').textContent = seriesT('allEpisodes') + (eps.length ? ' (' + eps.length + ')' : '');
+            var order = document.getElementById('srOrder');
+            order.style.display = eps.length > 1 ? '' : 'none';
+            order.textContent = srNewestFirst ? seriesT('orderOld') : seriesT('orderNew');   // 押すと切り替わる先を書く
+            var list = document.getElementById('srList');
+            if (eps.length === 0) { list.innerHTML = '<div class="sr-empty">' + seriesEsc(seriesT('noEpisodes')) + '</div>'; return; }
+            var shown = srNewestFirst ? eps.slice().reverse() : eps;
+            var owned = {};
+            (srMe.ownedWorkIds || []).forEach(function (id) { owned[id] = true; });
+            list.innerHTML = shown.map(function (e) {
+                var id = encodeURIComponent(e.workId);
+                var isManga = e.contentType === 'manga';
+                var canRead = srMe.isAuthor || owned[e.workId] || (e.isFree && srLoggedIn());
+                var price, action;
+                if (owned[e.workId]) price = '<span class="sr-price owned">' + seriesEsc(seriesT('owned')) + '</span>';
+                else if (e.isFree) price = '<span class="sr-price free">' + seriesEsc(seriesT('free')) + '</span>';
+                else price = '<span class="sr-price">' + seriesEsc(typeof formatWorkPrice === 'function' ? formatWorkPrice(e.price, e.currency) : (e.price + ' ' + e.currency)) + '</span>';
+                if (canRead) {
+                    action = '<a class="btn btn-primary-custom" href="reader.html?id=' + id + (isManga ? '&type=manga' : '') + '">' + seriesEsc(seriesT('read')) + '</a>';
+                } else if (!e.isFree && e.previewPercent > 0) {
+                    action = '<a class="btn btn-soft-custom" href="reader.html?id=' + id + '&preview=1' + (isManga ? '&type=manga' : '') + '">' + seriesEsc(seriesT('sample')) + '</a>';
+                } else {
+                    action = '<a class="btn btn-soft-custom" href="work-detail.html?id=' + id + '">' + seriesEsc(seriesT('details')) + '</a>';
+                }
+                return '<div class="sr-ep">' +
+                    '<a class="sr-ep-main" href="work-detail.html?id=' + id + '">' +
+                        (e.episodeNo != null ? '<div class="sr-ep-no">' + seriesEsc(seriesT('epNo', { n: e.episodeNo })) + '</div>' : '') +
+                        '<div class="sr-ep-title" dir="auto">' + seriesEsc(e.title) + '</div>' +
+                        '<div class="sr-ep-meta">' + seriesEsc(seriesDate(e.publishedAt)) + '</div>' +
+                    '</a>' +
+                    '<div class="sr-ep-side">' + price + action + '</div>' +
+                '</div>';
+            }).join('');
+        }
+
+        async function srFollow(email) {
+            if (!srLoggedIn()) {
+                // ログインしたら、このページに戻ってこられるようにする
+                location.href = 'login.html?redirect=' + encodeURIComponent('series.html?id=' + srId);
+                return;
+            }
+            if (srBusy) return;
+            srBusy = true;
+            try {
+                var r = await seriesApi('POST', '/series/' + encodeURIComponent(srId) + '/follow', { email: !!email });
+                if (r.status === 401) { location.href = 'login.html?redirect=' + encodeURIComponent('series.html?id=' + srId); return; }
+                if (!r.ok) throw new Error(r.data.error || ('HTTP ' + r.status));
+                srMe.following = true; srMe.emailEnabled = r.data.emailEnabled;
+                srData.series.followerCount = r.data.followerCount;
+            } catch (e) { alert(seriesT('saveFailed') + (e.message || '')); }
+            finally { srBusy = false; srRender(); }
+        }
+
+        async function srUnfollow() {
+            if (srBusy) return;
+            srBusy = true;
+            try {
+                var r = await seriesApi('DELETE', '/series/' + encodeURIComponent(srId) + '/follow');
+                if (!r.ok) throw new Error(r.data.error || ('HTTP ' + r.status));
+                srMe.following = false; srMe.emailEnabled = false;
+                srData.series.followerCount = r.data.followerCount;
+            } catch (e) { alert(seriesT('saveFailed') + (e.message || '')); }
+            finally { srBusy = false; srRender(); }
+        }
+
+        document.getElementById('srFollowBtn').addEventListener('click', function () { srFollow(false); });
+        document.getElementById('srEmail').addEventListener('change', function () { srFollow(this.checked); });
+        document.getElementById('srUnfollow').addEventListener('click', srUnfollow);
+        document.getElementById('srOrder').addEventListener('click', function () { srNewestFirst = !srNewestFirst; srRender(); });
+        document.addEventListener('languageChanged', srRender);
+        srLoad();
+    </script>
+</body>
+</html>

@@ -126,6 +126,14 @@ if [ -f "$RT_STATE" ]; then
   [ "$RT_AGE_H" -ge 48 ] && add "・個人情報の片付け（保存期限を過ぎたデータの削除）が ${RT_AGE_H} 時間成功していません。~/backups/retention.log を確認してください。"
 fi
 
+# 予約公開（publish-scheduled.js）が動いているか。5分おきに動くので、1時間止まっていたら知らせる。
+# 止まると、作家が予約した連載の話が時刻になっても公開されない
+PS_STATE="$BACKUP_DIR/publish-scheduled-last-run"
+if [ -f "$PS_STATE" ]; then
+  PS_AGE_M=$(( ( $(date +%s) - $(stat -c %Y "$PS_STATE") ) / 60 ))
+  [ "$PS_AGE_M" -ge 60 ] && add "・予約公開の処理が ${PS_AGE_M} 分動いていません。予約された作品が公開されていない可能性があります。~/backups/publish-scheduled.log を確認してください。"
+fi
+
 # --- 作品が増えたときに、見せ方を変える時期の目安 ---
 # トップページは「新着12件」だけを出している。作品が少ないうちはそれで全体像が見えるが、
 # 増えると新しく出しただけの作品が上位を占め、良作が二度と浮かばなくなる。

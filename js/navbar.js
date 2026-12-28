@@ -559,6 +559,85 @@ var API_ERROR_TEXT = {
         ar: "لقد بلغت الحد اليومي للمقارنات المجانية. يرجى المحاولة مرة أخرى غدًا.",
         pt: "Você atingiu o limite diário de comparações gratuitas. Tente novamente amanhã.",
         it: "Hai raggiunto il limite giornaliero di confronti gratuiti. Riprova domani."
+    },
+    // 連載と予約公開（backend/services/seriesService.js・routes/series.js）
+    SCHEDULE_PAST: {
+        en: "The publish date and time must be in the future.",
+        ja: "公開日時は、いまより後の日時にしてください。",
+        zh: "发布时间必须晚于现在。",
+        "zh-TW": "發布時間必須晚於現在。",
+        es: "La fecha y hora de publicación deben ser futuras.",
+        fr: "La date et l’heure de publication doivent être à venir.",
+        de: "Der Veröffentlichungszeitpunkt muss in der Zukunft liegen.",
+        ko: "공개 일시는 지금보다 나중이어야 합니다.",
+        ar: "يجب أن يكون تاريخ ووقت النشر في المستقبل.",
+        pt: "A data e a hora de publicação devem estar no futuro.",
+        it: "La data e l’ora di pubblicazione devono essere future."
+    },
+    SCHEDULE_TOO_FAR: {
+        en: "You can schedule up to one year ahead.",
+        ja: "予約できるのは1年先までです。",
+        zh: "最多可预约到一年以后。",
+        "zh-TW": "最多可預約到一年以後。",
+        es: "Puedes programar con un año de antelación como máximo.",
+        fr: "Vous pouvez programmer jusqu’à un an à l’avance.",
+        de: "Sie können höchstens ein Jahr im Voraus planen.",
+        ko: "예약은 1년 뒤까지만 가능합니다.",
+        ar: "يمكنك الجدولة حتى سنة واحدة مقدمًا.",
+        pt: "É possível agendar com até um ano de antecedência.",
+        it: "Puoi programmare al massimo con un anno di anticipo."
+    },
+    SCHEDULE_INVALID: {
+        en: "The publish date and time could not be read. Please choose it again.",
+        ja: "公開日時を読み取れませんでした。もう一度選んでください。",
+        zh: "无法读取发布时间。请重新选择。",
+        "zh-TW": "無法讀取發布時間。請重新選擇。",
+        es: "No se pudo leer la fecha de publicación. Elígela de nuevo.",
+        fr: "La date de publication n’a pas pu être lue. Veuillez la choisir à nouveau.",
+        de: "Der Veröffentlichungszeitpunkt konnte nicht gelesen werden. Bitte wählen Sie ihn erneut.",
+        ko: "공개 일시를 읽지 못했습니다. 다시 선택해 주세요.",
+        ar: "تعذّرت قراءة تاريخ النشر. يرجى اختياره من جديد.",
+        pt: "Não foi possível ler a data de publicação. Escolha novamente.",
+        it: "Impossibile leggere la data di pubblicazione. Sceglila di nuovo."
+    },
+    SERIES_NOT_FOUND: {
+        en: "This series could not be found.",
+        ja: "この連載は見つかりませんでした。",
+        zh: "找不到这部连载。",
+        "zh-TW": "找不到這部連載。",
+        es: "No se encontró esta serie.",
+        fr: "Cette série est introuvable.",
+        de: "Diese Serie wurde nicht gefunden.",
+        ko: "이 연재를 찾을 수 없습니다.",
+        ar: "تعذّر العثور على هذه السلسلة.",
+        pt: "Esta série não foi encontrada.",
+        it: "Serie non trovata."
+    },
+    SERIES_TITLE_REQUIRED: {
+        en: "Please enter a title for the series.",
+        ja: "連載の題名を入力してください。",
+        zh: "请输入连载标题。",
+        "zh-TW": "請輸入連載標題。",
+        es: "Escribe un título para la serie.",
+        fr: "Veuillez saisir un titre pour la série.",
+        de: "Bitte geben Sie einen Titel für die Serie ein.",
+        ko: "연재 제목을 입력해 주세요.",
+        ar: "يرجى إدخال عنوان للسلسلة.",
+        pt: "Digite um título para a série.",
+        it: "Inserisci un titolo per la serie."
+    },
+    SERIES_LIMIT: {
+        en: "You have reached the maximum of {limit} series.",
+        ja: "連載は{limit}件まで作れます。上限に達しています。",
+        zh: "连载最多可创建{limit}部，已达上限。",
+        "zh-TW": "連載最多可建立{limit}部，已達上限。",
+        es: "Has alcanzado el máximo de {limit} series.",
+        fr: "Vous avez atteint le maximum de {limit} séries.",
+        de: "Sie haben die Höchstzahl von {limit} Serien erreicht.",
+        ko: "연재는 {limit}개까지 만들 수 있습니다. 상한에 도달했습니다.",
+        ar: "لقد بلغت الحد الأقصى وهو {limit} سلسلة.",
+        pt: "Você atingiu o máximo de {limit} séries.",
+        it: "Hai raggiunto il massimo di {limit} serie."
     }
 };
 function apiErrorText(data) {

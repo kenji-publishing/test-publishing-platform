@@ -117,6 +117,8 @@ test-publishing-platform/
 │   ├── start-writing.html  # はじめて本を書く人へ（何を書くか・お題12個・4つの手順・AIと一緒に書く＋決まり）。文はページ内の SW_TEXT（11言語）
 │   ├── essay-call-2027.html # エッセイ募集 第1回（海外に住む日本人向け・日本語だけ・2027-02-01〜03-31）。応募の目印はタグ「海外暮らし2027」。このページを見た人には upload.html に「応募する」の行が出る（`essayCall2027`）。入口は index.html と start-writing.html（日本語のときだけ・締め切りで自動的に消える）。期日は deadlines.js
 │   ├── work-detail.html    # 作品詳細 (翻訳/編集依頼ボタン)
+│   ├── series.html         # 連載のページ（読者が見る。話の一覧・フォロー）
+│   ├── my-series.html      # 連載の管理（作家。連載を作る・話の予約・まとめて予約）
 │   ├── agreements.html     # 同意書 (3テンプレート+期限+進捗報告)
 │   ├── manga-translator.html  # マンガ翻訳ウィザード
 │   ├── manga-editor.html      # マンガエディター（テキスト編集）
@@ -143,6 +145,7 @@ test-publishing-platform/
 │   ├── server.js           # Express サーバー
 │   ├── routes/             # API ルート
 │   │   ├── drafts.js       # 書きかけの下書きの保存（本人だけ・1人100件まで）
+│   │   ├── series.js       # 連載（入れ物）とフォロー。各話の登録・予約は works.js
 │   │   └── ses-webhook.js  # SESの不達通知を受ける（署名検証あり）
 │   ├── services/           # 通知・収益分配・OSS申告・SNS署名検証
 │   │   └── fieldCrypto.js  # 受取口座の暗号化（鍵は.envのPAYOUT_ENC_KEYだけ。DB・バックアップには入らない）
@@ -152,6 +155,7 @@ test-publishing-platform/
 │   │   ├── oss-return.js   # EU OSS 四半期申告用データの書き出し
 │   │   ├── encrypt-payout-details.js # 暗号化前の口座データの一括暗号化（実行済み・何度でも安全）
 │   │   ├── deadline-reminders.js # 期日が近づいたらメール（OSS申告・確認書・更新など）
+│   │   ├── publish-scheduled.js # 予約の時刻が来た作品を公開する（5分おき・--dry-runで対象だけ表示）
 │   │   └── retention.js    # 保存期限を過ぎた個人情報と、削除された作品の中身の片付け（毎日・--dry-runで件数だけ）
 │   └── config/             # DB, メール, 収益, VAT税率
 │       ├── vatRates.js     # VAT税率表（電子書籍＋標準税率）。成人向けの分岐あり
@@ -176,6 +180,7 @@ test-publishing-platform/
 | **期日のお知らせ（`deadline-reminders.js`）** | 毎日 07:00 UTC | 期日の30/14/7/3/1/0日前・申告は期限後も毎日 → info@auctlect.com |
 | Lightsailスナップショット | 毎日 03:00 UTC | — |
 | 個人情報の片付け（`retention.js`） | 毎日 03:20 UTC | 2日止まったら健康診断が知らせる（ログ `~/backups/retention.log`） |
+| 予約公開（`publish-scheduled.js`） | 5分おき | 1時間止まったら健康診断が知らせる（ログ `~/backups/publish-scheduled.log`） |
 | 月次の控えをkenjiさんのPCへ | 毎月1日 | 定期タスク |
 | メール不達の検知 | 随時 | 管理者＋info@auctlect.com |
 
@@ -231,6 +236,18 @@ test-publishing-platform/
 - **本文のAI使用の区分は5つ**: `none`（AI不使用）/ `proofread`（**AI校正**＝自分で書き、AIで誤字や表現を直した・2026-12-28に追加）/ `assisted`（AIアシスト＝執筆の途中でAIの助け）/ `generated` / `full_ai`。
   `proofread` は本文の欄だけ（表紙・翻訳には無い）。AIエディターの結果から、またはAI校正を通した下書きから公開の画面へ来ると、最初から「AI校正」が選ばれる（下書きの目印はブラウザの `editorAiProofread`）。
   読者には「本文 AI校正」の札で出る（navbar.js の `AI_BADGE_LEVELS.proof`）。**区分の名前を変えたら、upload.html の `uiText`・`js/lang/*`・コンテンツガイドライン8番・FAQ（migration 067）・start-writing.html の r2 も直すこと**
+- **連載（2026-12-28）は「入れ物」で、各話はいまの作品（works）1つ**（表 `series`・`works.series_id` / `episode_no`・migration 068）。
+  各話は無料か単品で売る（先払い・月額は作らない＝kenjiさん決定）。購入・試し読み・翻訳・収益分配・削除の決まりは作品のまま。
+  連載を消しても話は消えず、単独の作品として残る。フォローは `series_follows`（退会と同時に消える）。
+  新しい話が公開されると、フォローしている人に**その人の言語で**通知（メールは希望者だけ）。文は `backend/config/seriesText.js`（11言語）。
+  知らせるのは `services/seriesService.js` の `announceEpisode()` だけ（`works.episode_announced_at` で二重に送らない）。
+  画面の文は **`js/series-common.js` 1か所**（11言語・series.html / my-series.html / upload / work-detail / my-works / browse / reader が使う）
+- **予約公開は「下書きのまま `works.publish_at` に日時」**。状態の種類は増やしていない（＝「公開中だけ出す」既存の絞り込みはそのまま正しい）。
+  時刻が来たら `publish-scheduled.js` が公開する。中身が無い作品・AI作品の上限に当たる作品は公開せず、予約を取り消して作家に知らせる。
+  予約は1年先まで。**公開中にする・連載から外すなどの編集では `publish_at` を必ず空にする**（works.js の PUT がしている）。
+  AIが主に書いた作品の上限は**連載でも1話＝1作品として数える**（予約の時点でも確かめる）。数え方を変えるならガイドライン8番も直すこと
+- **mobile-fixes.css は 768px 以下で、すべてのリンクを `inline-flex` にする**（`a:not(.navbar-brand)`）。
+  リンクの中に複数行を積みたいときは `a.クラス名 { display: block }` と書く（クラスだけでは負けて横1行に詰まる）
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある
 
 ## Key Conventions
