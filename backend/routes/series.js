@@ -115,8 +115,13 @@ router.get('/mine/:id', authenticate, async (req, res) => {
               WHERE series_id = $1 AND author_id = $2 AND status IN ('draft', 'published')
               ORDER BY episode_no NULLS LAST, created_at`,
             [req.params.id, req.user.userId]);
+        const trs = await db.query(
+            'SELECT language, title, description FROM series_translations WHERE series_id = $1 ORDER BY language',
+            [req.params.id]);
         res.json({
             series: Object.assign(toSeries(s.rows[0]), { followerCount: s.rows[0].follower_count }),
+            // ほかの言語の題名とあらすじ（作家が登録したもの）
+            translations: trs.rows,
             episodes: eps.rows.map(e => ({
                 workId: e.work_id, title: e.title, episodeNo: e.episode_no,
                 // 画面に出す状態: published=公開中 / scheduled=予約中 / draft=下書き
@@ -139,6 +144,9 @@ router.get('/following', authenticate, async (req, res) => {
         const result = await db.query(
             `SELECT s.*, ${NEXT_SCHEDULED_SQL} AS next_scheduled_at, f.email_enabled,
                     ${AUTHOR_NAME_SQL} AS author_name,
+                    -- 読者の画面の言語（?lang=）の題名が登録されていれば、それを出す
+                    (SELECT st.title FROM series_translations st
+                      WHERE st.series_id = s.series_id AND LOWER(st.language) = LOWER($2)) AS local_title,
                     (SELECT COUNT(*)::int FROM works w WHERE w.series_id = s.series_id AND w.status = 'published') AS published_count,
                     (SELECT MAX(w.published_at) FROM works w WHERE w.series_id = s.series_id AND w.status = 'published') AS last_published_at,
                     (SELECT COALESCE(w.cover_image, w.cover_image_url) FROM works w
@@ -149,12 +157,13 @@ router.get('/following', authenticate, async (req, res) => {
                JOIN users u ON u.user_id = s.author_id
               WHERE f.user_id = $1 AND u.account_status = 'active'
               ORDER BY last_published_at DESC NULLS LAST`,
-            [req.user.userId]);
+            [req.user.userId, typeof req.query.lang === 'string' ? req.query.lang.slice(0, 10) : '']);
         res.json({
             series: result.rows.map(r => Object.assign(toSeries(r), {
                 authorName: r.author_name, publishedCount: r.published_count,
                 lastPublishedAt: r.last_published_at, emailEnabled: r.email_enabled,
-                coverImage: r.cover_image || r.first_cover || null
+                coverImage: r.cover_image || r.first_cover || null,
+                title: r.local_title || r.title
             }))
         });
     } catch (error) {
@@ -240,6 +249,49 @@ router.delete('/:id', authenticate, async (req, res) => {
 });
 
 /**
+ * PUT /api/series/:id/translations/:lang — 連載の題名とあらすじを、ほかの言語で登録する（作家だけ）
+ * body: { title, description }
+ * 話の本文の翻訳（各話の翻訳版）とは別。その言語で連載を見る読者に、この題名とあらすじが出る
+ */
+router.put('/:id/translations/:lang', authenticate, async (req, res) => {
+    if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'Series not found', code: 'SERIES_NOT_FOUND' });
+    const lang = LANGS.find(l => l.toLowerCase() === String(req.params.lang).toLowerCase());
+    const body = req.body || {};
+    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 300) : '';
+    const description = typeof body.description === 'string' ? body.description.trim().slice(0, 5000) : '';
+    if (!title) return res.status(400).json({ error: 'Title is required', code: 'SERIES_TITLE_REQUIRED' });
+    try {
+        const s = await db.query('SELECT language FROM series WHERE series_id = $1 AND author_id = $2', [req.params.id, req.user.userId]);
+        if (s.rows.length === 0) return res.status(404).json({ error: 'Series not found', code: 'SERIES_NOT_FOUND' });
+        // 連載そのものの言語は、連載の編集で直す（ここに同じ言語を入れると、どちらが出るのか分からなくなる）
+        if (!lang || lang === s.rows[0].language) return res.status(400).json({ error: 'Invalid language', code: 'SERIES_LANG_INVALID' });
+        await db.query(
+            `INSERT INTO series_translations (series_id, language, title, description) VALUES ($1, $2, $3, $4)
+             ON CONFLICT (series_id, language) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, updated_at = NOW()`,
+            [req.params.id, lang, title, description]);
+        res.json({ translation: { language: lang, title, description } });
+    } catch (error) {
+        res.status(500).json({ error: internalError(error) });
+    }
+});
+
+/**
+ * DELETE /api/series/:id/translations/:lang — 登録した題名とあらすじを消す（作家だけ）
+ */
+router.delete('/:id/translations/:lang', authenticate, async (req, res) => {
+    if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'Series not found', code: 'SERIES_NOT_FOUND' });
+    try {
+        const r = await db.query(
+            `DELETE FROM series_translations st USING series s
+              WHERE st.series_id = s.series_id AND s.series_id = $1 AND s.author_id = $2 AND LOWER(st.language) = LOWER($3)`,
+            [req.params.id, req.user.userId, String(req.params.lang).slice(0, 10)]);
+        res.json({ success: true, removed: r.rowCount });
+    } catch (error) {
+        res.status(500).json({ error: internalError(error) });
+    }
+});
+
+/**
  * GET /api/series/ref/:workId — この作品がどの連載の第何話か（だれでも見られる・公開中の作品だけ）
  * 連載の話の翻訳版は連載に入っていないので、原作の話を通して答える（lang に翻訳版の言語が入る）。
  * リーダーが「次の話」を出すのに使う。作品ページのAPIは閲覧数を数えるので、それとは別にしてある。
@@ -315,6 +367,12 @@ router.get('/:id', async (req, res) => {
                 [epIds, viewLang]);
             tr.rows.forEach(t => { translated[t.original_work_id] = t; });
         }
+        // 題名とあらすじ: その言語のものが登録されていれば差し替える（翻訳版の話が無くても、題名だけは読者の言語で出す）。
+        // 原文の言語を名指しされたとき（?lang=ja）は原文のまま
+        const titleLang = viewLang || (wanted && wanted.toLowerCase() !== String(row.language || '').toLowerCase() ? wanted.slice(0, 10) : null);
+        const local = titleLang ? (await db.query(
+            'SELECT title, description FROM series_translations WHERE series_id = $1 AND LOWER(language) = LOWER($2)',
+            [req.params.id, titleLang])).rows[0] : null;
         const episodeRows = eps.rows.map(e => {
             const t = translated[e.work_id];
             if (t) return Object.assign({}, t, { episode_no: e.episode_no, original_id: e.work_id });
@@ -326,7 +384,10 @@ router.get('/:id', async (req, res) => {
                 authorName: penName || row.author_name,
                 followerCount: row.follower_count,
                 manualNextEpisodeAt: undefined,
-                viewLanguage: viewLang || row.language
+                viewLanguage: viewLang || row.language,
+                title: local ? local.title : row.title,
+                description: local && local.description ? local.description : row.description,
+                originalTitle: local ? row.title : undefined
             }),
             languages,
             episodes: episodeRows.map(e => ({

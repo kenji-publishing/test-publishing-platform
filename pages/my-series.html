@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612282000">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612282054">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My series - AuctLect</title>
-    <script src="../js/config.js?v=202612282000"></script><!-- window.API_ORIGIN（ローカル開発時はlocalhost:3000へ向ける） -->
+    <script src="../js/config.js?v=202612282054"></script><!-- window.API_ORIGIN（ローカル開発時はlocalhost:3000へ向ける） -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../css/variables.css?v=202612282000" rel="stylesheet">
-    <link href="../css/style-new.css?v=202612282000" rel="stylesheet">
-    <link href="../css/components.css?v=202612282000" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612282000" rel="stylesheet">
-    <link href="../css/mobile-fixes.css?v=202612282000" rel="stylesheet">
+    <link href="../css/variables.css?v=202612282054" rel="stylesheet">
+    <link href="../css/style-new.css?v=202612282054" rel="stylesheet">
+    <link href="../css/components.css?v=202612282054" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612282054" rel="stylesheet">
+    <link href="../css/mobile-fixes.css?v=202612282054" rel="stylesheet">
     <style>
         /* 連載の管理（作家）。一覧 →（1つ選ぶ）→ 話と予約 */
         .ms-wrap { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
@@ -44,6 +44,15 @@
         .ms-row-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.55rem; }
         .ms-row-tools input[type="datetime-local"], .ms-bulk input[type="datetime-local"] { max-width: 240px; }
         .ms-bulk { background: #FBF6EC; border: 1px solid #E6D5B0; border-radius: 0.75rem; padding: 1rem 1.1rem; margin: 1rem 0; }
+        .ms-tr { margin-top: 1.5rem; }
+        .ms-tr h3 { font-size: 1.02rem; font-weight: 700; margin: 0 0 0.35rem; }
+        .ms-tr p { font-size: 0.92rem; line-height: 1.7; margin: 0 0 0.75rem; color: var(--color-text-secondary, #5C564E); }
+        .ms-tr-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--color-border, #E5DED3); }
+        .ms-tr-row .lang { font-weight: 600; font-size: 0.88rem; color: var(--color-accent-dark, #6B5344); flex: 0 0 auto; }
+        .ms-tr-row .ttl { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+        .ms-tr-form { margin-top: 0.9rem; display: grid; gap: 0.6rem; }
+        .ms-tr-form select { max-width: 260px; }
+        .ms-tr-form .btn { border-radius: 2rem; padding: 0.4rem 1.2rem; font-size: 0.9rem; justify-self: start; }
         .ms-bulk h3 { font-size: 1.02rem; font-weight: 700; margin: 0 0 0.35rem; }
         .ms-bulk p { font-size: 0.92rem; line-height: 1.7; margin: 0 0 0.6rem; }
         .ms-bulk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
@@ -66,9 +75,9 @@
     <div id="footer-container"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612282000"></script>
-    <script src="../js/navbar.js?v=202612282000"></script>
-    <script src="../js/series-common.js?v=202612282000"></script>
+    <script src="../js/i18n.js?v=202612282054"></script>
+    <script src="../js/navbar.js?v=202612282054"></script>
+    <script src="../js/series-common.js?v=202612282054"></script>
     <script>
         // 連載の管理。文は js/series-common.js（11言語）。
         // 画面は3つ: list（連載の一覧）/ detail（1つの連載の話と予約）/ form（作る・直す）
@@ -79,6 +88,8 @@
         var msFormFor = null;    // 編集中の連載（null = 新規）
         var msFormCover;         // undefined = 変えない / null = 外す / '/uploads/covers/…' = 新しい表紙
         var msError = false;
+        // 「ほかの言語の題名とあらすじ」の入力中の値（画面を描き直しても消えないように持っておく）
+        var msTr = { lang: '', title: '', desc: '', saved: false };
         var MS_CADENCES = ['daily', 'every2days', 'weekly', 'biweekly', 'monthly', 'quarterly', 'irregular'];
         var MS_STATUSES = ['ongoing', 'hiatus', 'completed'];
         var MS_LANGS = [['ja', '日本語'], ['en', 'English'], ['zh', '简体中文'], ['zh-TW', '繁體中文'], ['es', 'Español'], ['fr', 'Français'],
@@ -177,7 +188,7 @@
             }
 
             h += '<h2 style="font-size:1.15rem;font-weight:700;margin:1.5rem 0 0.4rem">' + seriesEsc(seriesT('allEpisodes')) + (eps.length ? ' (' + eps.length + ')' : '') + '</h2>';
-            if (eps.length === 0) return h + '<div class="ms-msg">' + seriesEsc(seriesT('episodesYetNone')) + '</div>';
+            if (eps.length === 0) return h + '<div class="ms-msg">' + seriesEsc(seriesT('episodesYetNone')) + '</div>' + msTrHtml();
             h += eps.map(function (e) {
                 var wid = seriesEsc(e.workId);
                 var state = e.state === 'published' ? seriesT('sPublished')
@@ -206,7 +217,57 @@
                     '<div class="ms-row-tools">' + tools + '</div>' +
                 '</div>';
             }).join('');
-            return h + '<div class="ms-note">' + seriesEsc(seriesT('tzNote')) + '</div>';
+            return h + '<div class="ms-note">' + seriesEsc(seriesT('tzNote')) + '</div>' + msTrHtml();
+        }
+
+        // ---------- ほかの言語の題名とあらすじ ----------
+        // 連載そのものの言語以外で、題名とあらすじを登録する。その言語で連載を見る読者に出る
+        function msTrLangs() {
+            var own = msDetail.series.language;
+            return MS_LANGS.filter(function (l) { return l[0] !== own; });
+        }
+        function msTrFind(lang) {
+            return (msDetail.translations || []).filter(function (t) { return t.language === lang; })[0] || null;
+        }
+        function msTrPick(lang) {
+            var t = msTrFind(lang);
+            msTr = { lang: lang, title: t ? t.title : '', desc: t ? t.description : '', saved: false };
+        }
+        function msTrHtml() {
+            var langs = msTrLangs();
+            if (!msTr.lang || !langs.some(function (l) { return l[0] === msTr.lang; })) msTrPick(langs[0][0]);
+            var list = (msDetail.translations || []).map(function (t) {
+                return '<div class="ms-tr-row">' +
+                    '<span class="lang">' + seriesEsc(seriesLangName(t.language)) + '</span>' +
+                    '<span class="ttl" dir="auto">' + seriesEsc(t.title) + '</span>' +
+                    '<button type="button" class="ms-link" data-act="tr-edit" data-lang="' + seriesEsc(t.language) + '">' + seriesEsc(seriesT('edit')) + '</button>' +
+                    '<button type="button" class="ms-link" data-act="tr-delete" data-lang="' + seriesEsc(t.language) + '">' + seriesEsc(seriesT('trDelete')) + '</button>' +
+                '</div>';
+            }).join('');
+            return '<div class="ms-card ms-tr" id="msTrCard">' +
+                '<h3><i class="fas fa-language ic-gap"></i>' + seriesEsc(seriesT('trTitle')) + '</h3>' +
+                '<p>' + seriesEsc(seriesT('trHelp')) + '</p>' +
+                list +
+                '<div class="ms-tr-form">' +
+                    '<div><label class="form-label" for="msTrLang">' + seriesEsc(seriesT('fLang')) + '</label>' +
+                        '<select class="form-select" id="msTrLang">' + langs.map(function (l) {
+                            return '<option value="' + l[0] + '"' + (l[0] === msTr.lang ? ' selected' : '') + '>' + seriesEsc(l[1]) + (msTrFind(l[0]) ? ' ✓' : '') + '</option>';
+                        }).join('') + '</select></div>' +
+                    '<div><label class="form-label" for="msTrTitle">' + seriesEsc(seriesT('fTitle')) + '</label>' +
+                        '<input type="text" class="form-control" id="msTrTitle" maxlength="300" dir="auto" value="' + seriesEsc(msTr.title) + '"></div>' +
+                    '<div><label class="form-label" for="msTrDesc">' + seriesEsc(seriesT('fDesc')) + '</label>' +
+                        '<textarea class="form-control" id="msTrDesc" rows="4" maxlength="5000" dir="auto">' + seriesEsc(msTr.desc) + '</textarea></div>' +
+                    '<div><button type="button" class="btn btn-primary-custom" data-act="tr-save">' + seriesEsc(seriesT('save')) + '</button>' +
+                        (msTr.saved ? ' <span class="ms-meta" role="status">' + seriesEsc(seriesT('trSaved')) + '</span>' : '') + '</div>' +
+                '</div>' +
+            '</div>';
+        }
+        /** 翻訳の一覧だけ読み直して、この枠だけ描き直す（予約の入力欄など、ほかの入力を消さない） */
+        async function msTrReload() {
+            var r = await seriesApi('GET', '/series/mine/' + encodeURIComponent(msDetail.series.id));
+            if (r.ok) msDetail.translations = r.data.translations || [];
+            var card = document.getElementById('msTrCard');
+            if (card) card.outerHTML = msTrHtml();
         }
 
         // ---------- 作る・直す ----------
@@ -335,6 +396,40 @@
                 await msLoad();
             }
             else if (act === 'bulk') { await msBulk(el); }
+            else if (act === 'tr-save') {
+                var title = msTr.title.trim();
+                if (!title) { var ti = document.getElementById('msTrTitle'); if (ti) ti.focus(); return; }
+                el.disabled = true;
+                var sv = await seriesApi('PUT', '/series/' + encodeURIComponent(msDetail.series.id) + '/translations/' + encodeURIComponent(msTr.lang),
+                                         { title: title, description: msTr.desc });
+                if (!sv.ok) { alert(msFail(sv)); el.disabled = false; return; }
+                msTr.saved = true;
+                await msTrReload();
+            }
+            else if (act === 'tr-edit') {
+                msTrPick(el.getAttribute('data-lang'));
+                await msTrReload();
+                var tt = document.getElementById('msTrTitle'); if (tt) tt.focus();
+            }
+            else if (act === 'tr-delete') {
+                var dl = el.getAttribute('data-lang');
+                if (!confirm(seriesT('trDeleteConfirm', { lang: seriesLangName(dl) }))) return;
+                var dr = await seriesApi('DELETE', '/series/' + encodeURIComponent(msDetail.series.id) + '/translations/' + encodeURIComponent(dl));
+                if (!dr.ok) { alert(msFail(dr)); return; }
+                if (msTr.lang === dl) msTr = { lang: dl, title: '', desc: '', saved: false };
+                await msTrReload();
+            }
+        });
+        // 入力中の値を覚えておく（言語を切り替えたら、その言語の登録済みの文を入れる）
+        document.getElementById('msView').addEventListener('input', function (ev) {
+            if (ev.target.id === 'msTrTitle') { msTr.title = ev.target.value; msTr.saved = false; }
+            else if (ev.target.id === 'msTrDesc') { msTr.desc = ev.target.value; msTr.saved = false; }
+        });
+        document.getElementById('msView').addEventListener('change', function (ev) {
+            if (ev.target.id !== 'msTrLang') return;
+            msTrPick(ev.target.value);
+            var card = document.getElementById('msTrCard');
+            if (card) card.outerHTML = msTrHtml();
         });
         document.getElementById('msView').addEventListener('submit', function (ev) {
             if (ev.target && ev.target.id === 'msForm') { ev.preventDefault(); msSaveForm(); }

@@ -381,7 +381,10 @@ router.get('/', async (req, res) => {
                    -- 連載の話の翻訳版は、原作の話を通して同じ連載につなぐ（series_lang が入っていれば翻訳版）
                    COALESCE(w.series_id, so.series_id) AS series_id,
                    CASE WHEN w.series_id IS NOT NULL THEN w.episode_no ELSE so.episode_no END AS episode_no,
-                   (SELECT s.title FROM series s WHERE s.series_id = COALESCE(w.series_id, so.series_id)) AS series_title,
+                   -- 題名は、その作品の言語のものが登録されていればそれ（翻訳版のカードには翻訳した連載名が出る）
+                   (SELECT COALESCE(st.title, s.title) FROM series s
+                      LEFT JOIN series_translations st ON st.series_id = s.series_id AND st.language = w.language
+                     WHERE s.series_id = COALESCE(w.series_id, so.series_id)) AS series_title,
                    CASE WHEN w.series_id IS NULL AND so.series_id IS NOT NULL THEN w.language END AS series_lang,
                    u.user_id as author_id,
                    -- ペンネームが無いときの本名への切り替えはここで済ませる。
@@ -818,9 +821,12 @@ router.get('/:workId', async (req, res) => {
         }
         if (ref) {
             const sr = await db.query(
-                `SELECT s.series_id, s.title, s.status, s.cadence,
+                `SELECT s.series_id, s.status, s.cadence,
+                        -- 翻訳版では、その言語の題名が登録されていればそれを出す
+                        COALESCE((SELECT st.title FROM series_translations st
+                                   WHERE st.series_id = s.series_id AND st.language = $2), s.title) AS title,
                         (SELECT COUNT(*)::int FROM works e WHERE e.series_id = s.series_id AND e.status = 'published') AS episode_count
-                   FROM series s WHERE s.series_id = $1`, [ref.seriesId]);
+                   FROM series s WHERE s.series_id = $1`, [ref.seriesId, ref.lang]);
             if (sr.rows.length > 0) {
                 const near = ref.lang
                     ? await db.query(

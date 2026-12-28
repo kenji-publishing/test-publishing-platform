@@ -118,10 +118,15 @@ async function announceEpisode(workId) {
                 AND ($4::text IS NULL OR LOWER(u.preferred_language) = LOWER($4::text))`,
             [ep.series_id, ep.author_id, ep.series_author_id, ep.is_translation ? (ep.language || '') : null]);
 
+        // 連載の題名は、受け取る人の言語のものが登録されていればそれを使う
+        const titles = {};
+        (await db.query('SELECT language, title FROM series_translations WHERE series_id = $1', [ep.series_id]))
+            .rows.forEach(r => { titles[String(r.language).toLowerCase()] = r.title; });
+
         let sent = 0;
         for (const f of followers.rows) {
             const lang = f.preferred_language;
-            const vars = { series: ep.series_title, n: ep.episode_no || '', title: ep.title };
+            const vars = { series: titles[String(lang || '').toLowerCase()] || ep.series_title, n: ep.episode_no || '', title: ep.title };
             try {
                 await createNotification({
                     userId: f.user_id,
