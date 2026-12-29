@@ -1593,6 +1593,30 @@ function goToLogin() {
     window.location.href = (prefix === 'pages/' ? 'pages/' : prefix) + 'login.html';
 }
 
+/**
+ * 覚えておいた「元のページ」を返す（無ければ null）。このサイトの中のアドレスだけ。ログイン・登録のページは返さない。
+ * take = true なら、読んだあと消す（登録の完了・確認メールのページが使う）。
+ * candidate を渡すと、それを先に確かめる（確認メールのリンクの &next= ）。
+ */
+function returnAfterLoginUrl(take, candidate) {
+    var stored = null;
+    try {
+        stored = localStorage.getItem(SESSION_RETURN_KEY);
+        if (take) localStorage.removeItem(SESSION_RETURN_KEY);
+    } catch (e) {}
+    var list = [candidate, stored];
+    for (var i = 0; i < list.length; i++) {
+        try {
+            if (!list[i]) continue;
+            var u = new URL(list[i], window.location.origin);
+            if (u.origin !== window.location.origin) continue;
+            if (LOGIN_PAGES_RE.test(u.pathname) || /\/verify-email\.html/.test(u.pathname)) continue;
+            return u.href;
+        } catch (e2) {}
+    }
+    return null;
+}
+
 function handleSessionExpired() {
     var msg = {
         en: 'Your session has expired. Please log in again — you will come back to this page.',

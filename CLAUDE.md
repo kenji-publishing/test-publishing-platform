@@ -256,6 +256,8 @@ test-publishing-platform/
   作品ページの帯・一覧のカード・フォロー中の連載・新しい話の通知も、登録があればその言語の題名を使う
 - **ログインが要る操作でログイン画面へ送るときは、navbar.js の `goToLogin()` を使う**（`location.href = 'login.html'` と書くと、ログイン後にダッシュボードへ出てしまう）。
   元のページは `returnAfterLogin` に入り、login.html（パスワード・Google）と magic-login.html が読んで戻す。`login.html?redirect=` でも受け取る。**戻り先はこのサイトの中だけ**（`safeReturnUrl()`。外のアドレスは捨てる）
+  **新規登録のあとも戻る**（2026-12-29）: 登録のとき元のページの道筋（`returnTo`）を送り、確認メールのリンクに `&next=` で付く（別の端末でメールを開いても戻れる）。
+  verify-email.html と Google での登録は navbar.js の `returnAfterLoginUrl()` で確かめてから移動する。サーバー側の検査は auth.js の `safeReturnPath()`。確認メールの再送には付かない（ダッシュボードへ出る）
 - **mobile-fixes.css は 768px 以下で、すべてのリンクを `inline-flex` にする**（`a:not(.navbar-brand)`）。
   リンクの中に複数行を積みたいときは `a.クラス名 { display: block }` と書く（クラスだけでは負けて横1行に詰まる）
 - 管理者アカウントは2つ（Google と Microsoft）。片方を失っても運営できるようにしてある

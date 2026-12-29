@@ -36,7 +36,18 @@ const RESET_LINK_EXPIRY = 60 * 60 * 1000;       // パスワード再設定リ�
  * メール確認リンクを発行して送信する（登録時・再送時に共用）。
  * トークンの検証は POST /api/auth-magic/verify（bcrypt比較・使い捨て）が担う。
  */
-async function sendVerificationEmail(userId, email, firstName, lang) {
+/**
+ * 登録の前に見ていたページ（確認メールのリンクに &next= で付ける）。
+ * このサイトの中の道筋（/ で始まる）だけ。外のアドレスにできる形（//・\\・: など）は捨てる。
+ * 画面側（navbar.js の returnAfterLoginUrl）でももう一度確かめる
+ */
+function safeReturnPath(value) {
+  if (typeof value !== 'string' || value.length > 300) return '';
+  if (!/^\/[A-Za-z0-9\-._~\/?&=%#+]*$/.test(value) || value.startsWith('//')) return '';
+  return value;
+}
+
+async function sendVerificationEmail(userId, email, firstName, lang, returnTo) {
   const token = crypto.randomBytes(32).toString('hex');
   const tokenHash = await bcrypt.hash(token, 10);
   const expiresAt = new Date(Date.now() + VERIFY_LINK_EXPIRY);
@@ -54,7 +65,9 @@ async function sendVerificationEmail(userId, email, firstName, lang) {
 
   // 登録した人の言語で送る。リンクにも言語を付ける（別の端末で開いても同じ言語で出るように）
   const l = pickLang(lang);
-  const verifyLink = `${FRONTEND_URL}/pages/verify-email.html?token=${token}&email=${encodeURIComponent(email)}&lang=${l}`;
+  const next = safeReturnPath(returnTo);
+  const verifyLink = `${FRONTEND_URL}/pages/verify-email.html?token=${token}&email=${encodeURIComponent(email)}&lang=${l}` +
+    (next ? `&next=${encodeURIComponent(next)}` : '');
   const mail = buildVerificationEmail(l, firstName, verifyLink);
   return sendEmail(email, mail.subject, mail.text, mail.html);
 }
@@ -134,7 +147,7 @@ router.post('/register',
       // 送信失敗でもアカウントは作成済み — ログイン画面の「確認メールを再送」から再送できる
       let emailResult = { success: false };
       try {
-        emailResult = await sendVerificationEmail(user.user_id, user.email, user.first_name, lang);
+        emailResult = await sendVerificationEmail(user.user_id, user.email, user.first_name, lang, req.body.returnTo);
       } catch (e) {
         console.error('Verification email failed:', e.message);
       }
