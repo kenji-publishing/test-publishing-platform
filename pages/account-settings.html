@@ -2,12 +2,12 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612291248">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612301536">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612291248">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=202612301536">
     <title data-i18n="accountSettings.title">アカウント設定 - AuctLect</title>
-    <script src="../js/config.js?v=202612291248"></script>
+    <script src="../js/config.js?v=202612301536"></script>
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,11 +21,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Custom CSS -->
-    <link href="../css/variables.css?v=202612291248" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style-new.css?v=202612291248">
-    <link href="../css/components.css?v=202612291248" rel="stylesheet">
-    <link href="../css/navbar.css?v=202612291248" rel="stylesheet">
-    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612291248">
+    <link href="../css/variables.css?v=202612301536" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style-new.css?v=202612301536">
+    <link href="../css/components.css?v=202612301536" rel="stylesheet">
+    <link href="../css/navbar.css?v=202612301536" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mobile-fixes.css?v=202612301536">
 
     <!-- Pattern C Navbar Styles -->
     <style>
@@ -527,6 +527,7 @@
                         <i class="fas fa-trash me-1"></i> <span data-i18n="accountSettings.danger.delete">削除する</span>
                     </button>
                 </div>
+                <div id="deleteSentNotice" class="alert alert-warning mt-3 mb-0" role="status" style="display:none;"></div>
             </div>
         </div>
     </main>
@@ -614,21 +615,21 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/i18n.js?v=202612291248"></script>
-    <script src="../js/navbar.js?v=202612291248"></script>
+    <script src="../js/i18n.js?v=202612301536"></script>
+    <script src="../js/navbar.js?v=202612301536"></script>
     
     <!-- 言語ファイル（9言語） -->
-    <script src="../js/lang/ja.js?v=202612291248"></script>
-    <script src="../js/lang/en.js?v=202612291248"></script>
-    <script src="../js/lang/zh.js?v=202612291248"></script>
-    <script src="../js/lang/zh-TW.js?v=202612291248"></script>
-    <script src="../js/lang/es.js?v=202612291248"></script>
-    <script src="../js/lang/fr.js?v=202612291248"></script>
-    <script src="../js/lang/de.js?v=202612291248"></script>
-    <script src="../js/lang/ko.js?v=202612291248"></script>
-    <script src="../js/lang/ar.js?v=202612291248"></script>
-    <script src="../js/lang/pt.js?v=202612291248"></script>
-    <script src="../js/lang/it.js?v=202612291248"></script>
+    <script src="../js/lang/ja.js?v=202612301536"></script>
+    <script src="../js/lang/en.js?v=202612301536"></script>
+    <script src="../js/lang/zh.js?v=202612301536"></script>
+    <script src="../js/lang/zh-TW.js?v=202612301536"></script>
+    <script src="../js/lang/es.js?v=202612301536"></script>
+    <script src="../js/lang/fr.js?v=202612301536"></script>
+    <script src="../js/lang/de.js?v=202612301536"></script>
+    <script src="../js/lang/ko.js?v=202612301536"></script>
+    <script src="../js/lang/ar.js?v=202612301536"></script>
+    <script src="../js/lang/pt.js?v=202612301536"></script>
+    <script src="../js/lang/it.js?v=202612301536"></script>
     <!-- 翻訳ベース（共通関数） -->
     <!-- 言語切替機能 -->
 
@@ -1394,31 +1395,63 @@
             }
         }
         
+        // 退会の申し込みの文（11言語）。申し込んだだけでは消えず、メールのリンクを開いて初めて消えることを必ず伝える
+        const DEL_TEXT = {
+            confirm: {"en": "A confirmation email will be sent to you. Your account is deleted only after you open the link in that email. Continue?", "ja": "確認メールをお送りします。メール内のリンクを開くまで、アカウントは削除されません。進めますか？", "zh": "我们将向您发送确认邮件。打开邮件中的链接之前，账户不会被删除。要继续吗？", "zh-TW": "我們將寄送確認郵件給您。開啟郵件中的連結之前，帳戶不會被刪除。要繼續嗎？", "es": "Te enviaremos un correo de confirmación. Tu cuenta no se eliminará hasta que abras el enlace de ese correo. ¿Continuar?", "fr": "Nous allons vous envoyer un e-mail de confirmation. Votre compte ne sera supprimé qu’après l’ouverture du lien contenu dans cet e-mail. Continuer ?", "de": "Wir senden Ihnen eine Bestätigungs-E-Mail. Ihr Konto wird erst gelöscht, wenn Sie den Link in dieser E-Mail öffnen. Fortfahren?", "ko": "확인 메일을 보내 드립니다. 메일의 링크를 열기 전까지는 계정이 삭제되지 않습니다. 계속할까요?", "ar": "سنرسل إليك رسالة تأكيد. لن يُحذف حسابك إلا بعد فتح الرابط الموجود في تلك الرسالة. هل تريد المتابعة؟", "pt": "Vamos enviar um e-mail de confirmação. A sua conta só será excluída depois que você abrir o link desse e-mail. Continuar?", "it": "Ti invieremo un’email di conferma. Il tuo account verrà eliminato solo dopo aver aperto il link in quell’email. Continuare?"},
+            sentTitle: {"en": "Your account has not been deleted yet", "ja": "まだ削除は完了していません", "zh": "账户尚未删除", "zh-TW": "帳戶尚未刪除", "es": "Tu cuenta aún no se ha eliminado", "fr": "Votre compte n’est pas encore supprimé", "de": "Ihr Konto wurde noch nicht gelöscht", "ko": "아직 삭제가 완료되지 않았습니다", "ar": "لم يُحذف حسابك بعد", "pt": "A sua conta ainda não foi excluída", "it": "Il tuo account non è ancora stato eliminato"},
+            sent: {"en": "We sent a confirmation email to {email}. Open the link in it within 24 hours and press the delete button on that page to finish. If you cannot find the email, check your junk folder.", "ja": "{email} に確認メールを送りました。24時間以内にメール内のリンクを開き、開いたページで削除のボタンを押すと完了します。メールが見当たらないときは、迷惑メールのフォルダーもご確認ください。", "zh": "我们已向 {email} 发送确认邮件。请在24小时内打开邮件中的链接，并在打开的页面上按下删除按钮以完成删除。如果找不到邮件，请查看垃圾邮件文件夹。", "zh-TW": "我們已寄送確認郵件至 {email}。請在24小時內開啟郵件中的連結，並在開啟的頁面上按下刪除按鈕以完成刪除。如果找不到郵件，請查看垃圾郵件資料夾。", "es": "Hemos enviado un correo de confirmación a {email}. Abre el enlace en un plazo de 24 horas y pulsa el botón de eliminar en esa página para terminar. Si no encuentras el correo, revisa la carpeta de correo no deseado.", "fr": "Nous avons envoyé un e-mail de confirmation à {email}. Ouvrez le lien dans les 24 heures puis appuyez sur le bouton de suppression de la page pour terminer. Si vous ne trouvez pas l’e-mail, vérifiez le dossier des indésirables.", "de": "Wir haben eine Bestätigungs-E-Mail an {email} gesendet. Öffnen Sie den Link innerhalb von 24 Stunden und drücken Sie auf der Seite die Löschen-Schaltfläche, um den Vorgang abzuschließen. Falls Sie die E-Mail nicht finden, sehen Sie im Spam-Ordner nach.", "ko": "{email}(으)로 확인 메일을 보냈습니다. 24시간 안에 메일의 링크를 열고, 열린 페이지에서 삭제 버튼을 누르면 완료됩니다. 메일이 보이지 않으면 스팸 메일함도 확인해 주세요.", "ar": "أرسلنا رسالة تأكيد إلى {email}. افتح الرابط الموجود فيها خلال 24 ساعة ثم اضغط زر الحذف في تلك الصفحة لإتمام الحذف. إذا لم تجد الرسالة، تحقق من مجلد البريد غير المرغوب فيه.", "pt": "Enviamos um e-mail de confirmação para {email}. Abra o link em até 24 horas e pressione o botão de excluir nessa página para concluir. Se não encontrar o e-mail, verifique a pasta de spam.", "it": "Abbiamo inviato un’email di conferma a {email}. Apri il link entro 24 ore e premi il pulsante di eliminazione in quella pagina per completare. Se non trovi l’email, controlla la cartella dello spam."},
+            failed: {"en": "We could not send the confirmation email. Your account has not been deleted. Please try again in a few minutes.", "ja": "確認メールを送れませんでした。アカウントは削除されていません。しばらくしてからもう一度お試しください。", "zh": "无法发送确认邮件。账户未被删除。请稍后再试。", "zh-TW": "無法寄送確認郵件。帳戶未被刪除。請稍後再試。", "es": "No hemos podido enviar el correo de confirmación. Tu cuenta no se ha eliminado. Inténtalo de nuevo en unos minutos.", "fr": "Nous n’avons pas pu envoyer l’e-mail de confirmation. Votre compte n’a pas été supprimé. Veuillez réessayer dans quelques minutes.", "de": "Die Bestätigungs-E-Mail konnte nicht gesendet werden. Ihr Konto wurde nicht gelöscht. Bitte versuchen Sie es in einigen Minuten erneut.", "ko": "확인 메일을 보내지 못했습니다. 계정은 삭제되지 않았습니다. 잠시 후 다시 시도해 주세요.", "ar": "تعذّر إرسال رسالة التأكيد. لم يُحذف حسابك. يُرجى المحاولة مرة أخرى بعد بضع دقائق.", "pt": "Não foi possível enviar o e-mail de confirmação. A sua conta não foi excluída. Tente novamente em alguns minutos.", "it": "Non è stato possibile inviare l’email di conferma. Il tuo account non è stato eliminato. Riprova tra qualche minuto."}
+        };
+        function delText(key) {
+            const l = localStorage.getItem('preferredLanguage') || 'en';
+            return DEL_TEXT[key][l] || DEL_TEXT[key].en;
+        }
+        // 申し込みのあとの案内。数秒で消えるお知らせではなく、削除の欄に残す（読み落とすと「消えた」と思ってしまう）
+        let delSentEmail = '';
+        function showDeleteSentNotice() {
+            const box = document.getElementById('deleteSentNotice');
+            if (!box || !delSentEmail) return;
+            box.textContent = '';
+            const strong = document.createElement('strong');
+            strong.textContent = delText('sentTitle');
+            const p = document.createElement('div');
+            p.textContent = delText('sent').replace('{email}', delSentEmail);
+            box.appendChild(strong);
+            box.appendChild(p);
+            box.style.display = 'block';
+        }
+        document.addEventListener('languageChanged', showDeleteSentNotice);
+
         async function requestAccountDeletion() {
             if (isDemo) {
                 showAlert('info', t('accountSettings.demo.notSaved'));
                 bootstrap.Modal.getInstance(document.getElementById('deleteAccountModal')).hide();
                 return;
             }
-            if (!confirm('本当にアカウントを削除しますか？')) return;
+            if (!confirm(delText('confirm'))) return;
             showLoading();
             try {
                 const token = localStorage.getItem('token');
                 const response = await fetch(`${API_BASE}/users/delete-request`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ lang: localStorage.getItem('preferredLanguage') || 'en' })
                 });
-                const result = await response.json();
+                const result = await response.json().catch(() => ({}));
                 hideLoading();
-                if (result.success) {
-                    bootstrap.Modal.getInstance(document.getElementById('deleteAccountModal')).hide();
-                    showAlert('success', t('accountSettings.modals.saved'));
+                bootstrap.Modal.getInstance(document.getElementById('deleteAccountModal')).hide();
+                if (response.ok && result.success) {
+                    let me = {};
+                    try { me = JSON.parse(localStorage.getItem('user') || '{}') || {}; } catch (e) {}
+                    delSentEmail = me.email || (document.getElementById('currentEmail') || {}).textContent || '✉';
+                    showDeleteSentNotice();
+                    document.getElementById('deleteSentNotice').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 } else {
-                    showAlert('danger', result.error || 'Error');
+                    showAlert('danger', delText('failed'));
                 }
             } catch (error) {
                 hideLoading();
-                showAlert('danger', 'Error');
+                showAlert('danger', delText('failed'));
             }
         }
         
@@ -1440,7 +1473,7 @@
     </script>
     
     <!-- Notification Settings Manager -->
-    <script src="../js/notification-settings.js?v=202612291248"></script>
+    <script src="../js/notification-settings.js?v=202612301536"></script>
 
     <!-- Pattern C Navbar Script -->
     <script>

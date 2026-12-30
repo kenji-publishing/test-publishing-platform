@@ -12,6 +12,7 @@ const path = require('path');
 const multer = require('multer');
 const db = require('../config/database');
 const { sendEmail } = require('../config/email');
+const { buildDeleteConfirmEmail, buildDeleteDoneEmail, pickLang: pickAuthLang } = require('../config/authEmailText');
 const { createNotification } = require('../services/notificationService');
 const { encryptField, decryptPayoutDetails } = require('../services/fieldCrypto');
 
@@ -569,7 +570,7 @@ router.post('/delete-request', authenticate, async (req, res) => {
   try {
     // Get user info
     const userResult = await db.query(
-      'SELECT email, first_name FROM users WHERE user_id = $1',
+      'SELECT email, first_name, preferred_language FROM users WHERE user_id = $1',
       [req.user.userId]
     );
 
@@ -592,22 +593,15 @@ router.post('/delete-request', authenticate, async (req, res) => {
     );
 
     // Send confirmation email
-    const deleteLink = `${process.env.FRONTEND_URL || 'http://localhost:8000'}/pages/confirm-delete.html?token=${token}`;
-
-    await sendEmail(
-      user.email,
-      '【重要】アカウント削除の確認 - AuctLect',
-      `${user.first_name || 'お客'}様\n\nアカウント削除のリクエストを受け付けました。\n\n削除を確定するには、以下のリンクをクリックしてください：\n${deleteLink}\n\nこのリンクは24時間有効です。\n\n心当たりがない場合は、このメールを無視してください。\n\nAuctLect サポートチーム`,
-      `<h2>アカウント削除の確認</h2>
-       <p>${user.first_name || 'お客'}様</p>
-       <p>アカウント削除のリクエストを受け付けました。</p>
-       <p>削除を確定するには、以下のボタンをクリックしてください：</p>
-       <a href="${deleteLink}" style="background: #dc3545; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; display: inline-block; margin: 20px 0;">アカウントを削除する</a>
-       <p style="color: #666;">このリンクは24時間有効です。</p>
-       <p style="color: #666;">心当たりがない場合は、このメールを無視してください。</p>
-       <hr>
-       <p style="color: #999; font-size: 12px;">AuctLect サポートチーム</p>`
-    );
+    // メールは本人の言語で（画面の言語 lang を優先し、無ければアカウントの言語）。開いた先のページも同じ言語で出す
+    const mailLang = pickAuthLang(req.body && req.body.lang, user.preferred_language);
+    const deleteLink = `${process.env.FRONTEND_URL || 'http://localhost:8000'}/pages/confirm-delete.html?token=${token}&lang=${mailLang}`;
+    const mail = buildDeleteConfirmEmail(mailLang, user.first_name, deleteLink);
+    const sent = await sendEmail(user.email, mail.subject, mail.text, mail.html);
+    // sendEmail は失敗しても例外を出さない。送れていないのに「送りました」と出さない
+    if (!sent || sent.success === false) {
+      return res.status(502).json({ error: 'Could not send the confirmation email' });
+    }
 
     res.json({
       success: true,
@@ -641,7 +635,7 @@ router.post('/confirm-delete', async (req, res) => {
   try {
     const { token } = req.body;
 
-    if (!token) {
+    if (!token || typeof token !== 'string') {
       return res.status(400).json({ error: 'Token is required' });
     }
 
@@ -660,7 +654,7 @@ router.post('/confirm-delete', async (req, res) => {
 
     // Get user email for final notification
     const userResult = await db.query(
-      'SELECT email, first_name FROM users WHERE user_id = $1',
+      'SELECT email, first_name, preferred_language FROM users WHERE user_id = $1',
       [userId]
     );
 
@@ -738,16 +732,9 @@ router.post('/confirm-delete', async (req, res) => {
     // Send final confirmation
     if (userResult.rows.length > 0) {
       const user = userResult.rows[0];
-      await sendEmail(
-        user.email,
-        'アカウント削除完了 - AuctLect',
-        `${user.first_name || 'お客'}様\n\nアカウントの削除が完了しました。\n\nご利用いただきありがとうございました。\n\nAuctLect`,
-        `<h2>アカウント削除完了</h2>
-         <p>${user.first_name || 'お客'}様</p>
-         <p>アカウントの削除が完了しました。</p>
-         <p>ご利用いただきありがとうございました。</p>
-         <p>AuctLect</p>`
-      );
+      const done = buildDeleteDoneEmail(pickAuthLang(req.body.lang, user.preferred_language), user.first_name);
+      // 削除そのものは済んでいる。知らせのメールが届かなくても、画面には「完了」を返す
+      await sendEmail(user.email, done.subject, done.text, done.html).catch(e => console.error('Deletion notice failed:', e.message));
     }
 
     res.json({

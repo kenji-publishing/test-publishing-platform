@@ -209,8 +209,10 @@ test-publishing-platform/
   `authenticate` は毎回DBで「有効なアカウントか・いまの役割」を確かめる（トークンに書かれた role は使わない）。ルートごとに独自の認証を書かないこと
 - **`/api/auth-magic/register` と `/recover/*` は2026-11-28に閉じた（410）。** role を確かめずに保存していて管理者になれた／秘密の質問でメールを書き換えられた。復活させないこと。
   登録は `/api/auth/register` だけ、復旧はパスワード再設定とメールでログインだけ
-- **確認メールは登録した人の言語で送る**（文は `backend/config/verifyEmailText.js`・11言語）。**パスワード再設定とメールでログインのメールも同じ**（`backend/config/authEmailText.js`。画面の言語 `lang` を優先し、無ければアカウントの言語）。リンクに `&lang=` が付き、開いた先の verify-email.html もその言語で出る。
+- **確認メールは登録した人の言語で送る**（文は `backend/config/verifyEmailText.js`・11言語）。**パスワード再設定・メールでログイン・退会の確認と完了のメールも同じ**（`backend/config/authEmailText.js`。画面の言語 `lang` を優先し、無ければアカウントの言語）。リンクに `&lang=` が付き、開いた先の verify-email.html もその言語で出る。
   登録画面・ログイン画面・確認ページの案内は各ページ内の `REG_TEXT` / `LOGIN_TEXT` / `V_TEXT`。文を足すときは11言語とも揃えること
+- **退会（アカウントの削除）は、申し込んだだけでは消えない**: 設定画面で申し込む → 確認メールのリンク（24時間）→ confirm-delete.html でボタンを押す、で初めて消える。
+  申し込みのあとの案内は account-settings.html の `DEL_TEXT`（11言語・削除の欄に残る）。「個人データの削除リクエスト」は別物（アカウントは残り、運営が30日以内に手で対応）
 - **500の応答に `error.message` を入れない。** `require('../utils/internalError')(error)` を使う（本番は決まった文だけ返し、中身は pm2 のログへ）
 - **よく出るエラー文は、利用者の言語で出る**（2026-12-22）。サーバーの文は英語のままで、`backend/config/errorCodes.js` の表が目印（`code`）を付け、
   navbar.js が応答を読むところ（`Response.prototype.json`）で `API_ERROR_TEXT` の文に差し替える＝各ページは直さなくてよい。
