@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=202612301536">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=202612301557">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=202612301536">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=202612301557">
     <title data-i18n="home.pageTitle">AuctLect - Discover Stories from Around the World</title>
     
     <!-- Google Fonts -->
@@ -17,12 +17,12 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
     <!-- Custom Styles -->
-    <link href="css/variables.css?v=202612301536" rel="stylesheet">
-    <link href="css/style-new.css?v=202612301536" rel="stylesheet">
-    <link href="css/components.css?v=202612301536" rel="stylesheet">
-    <link href="css/navbar.css?v=202612301536" rel="stylesheet">
-    <link href="css/mobile-fixes.css?v=202612301536" rel="stylesheet">
-    <link href="css/navbar.css?v=202612301536" rel="stylesheet">
+    <link href="css/variables.css?v=202612301557" rel="stylesheet">
+    <link href="css/style-new.css?v=202612301557" rel="stylesheet">
+    <link href="css/components.css?v=202612301557" rel="stylesheet">
+    <link href="css/navbar.css?v=202612301557" rel="stylesheet">
+    <link href="css/mobile-fixes.css?v=202612301557" rel="stylesheet">
+    <link href="css/navbar.css?v=202612301557" rel="stylesheet">
     
     <style>
     /* ========== Mobile Language Selector ========== */
@@ -456,20 +456,20 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/config.js?v=202612301536"></script>
-    <script src="js/i18n.js?v=202612301536"></script>
-    <script src="js/navbar.js?v=202612301536"></script>
-    <script src="js/lang/ja.js?v=202612301536"></script>
-    <script src="js/lang/en.js?v=202612301536"></script>
-    <script src="js/lang/zh.js?v=202612301536"></script>
-    <script src="js/lang/zh-TW.js?v=202612301536"></script>
-    <script src="js/lang/es.js?v=202612301536"></script>
-    <script src="js/lang/fr.js?v=202612301536"></script>
-    <script src="js/lang/de.js?v=202612301536"></script>
-    <script src="js/lang/ko.js?v=202612301536"></script>
-    <script src="js/lang/ar.js?v=202612301536"></script>
-    <script src="js/lang/pt.js?v=202612301536"></script>
-    <script src="js/lang/it.js?v=202612301536"></script>
+    <script src="js/config.js?v=202612301557"></script>
+    <script src="js/i18n.js?v=202612301557"></script>
+    <script src="js/navbar.js?v=202612301557"></script>
+    <script src="js/lang/ja.js?v=202612301557"></script>
+    <script src="js/lang/en.js?v=202612301557"></script>
+    <script src="js/lang/zh.js?v=202612301557"></script>
+    <script src="js/lang/zh-TW.js?v=202612301557"></script>
+    <script src="js/lang/es.js?v=202612301557"></script>
+    <script src="js/lang/fr.js?v=202612301557"></script>
+    <script src="js/lang/de.js?v=202612301557"></script>
+    <script src="js/lang/ko.js?v=202612301557"></script>
+    <script src="js/lang/ar.js?v=202612301557"></script>
+    <script src="js/lang/pt.js?v=202612301557"></script>
+    <script src="js/lang/it.js?v=202612301557"></script>
     <script>
 document.addEventListener('DOMContentLoaded', function() {
         loadUserInfo();
@@ -513,13 +513,15 @@ document.addEventListener('DOMContentLoaded', function() {
     let featuredWorks = [];
     let featuredLoaded = false;
     let showingRecommended = false;
+    // トップに並べる数。デスクトップは4列＝2段、スマホは2列＝4段
+    const FEATURED_COUNT = 8;
 
     async function loadFeaturedWorks() {
         try {
             // 読者の言語の作品を先に。10言語ぶんの版が並ぶため、読める版を上に出す
             const prefer = (typeof getCurrentLanguage === 'function') ? getCurrentLanguage() : 'en';
             const resp = await fetch((window.API_ORIGIN || '')
-                + '/api/works?limit=12&sort=newest&preferLang=' + encodeURIComponent(prefer));
+                + '/api/works?limit=24&sort=newest&preferLang=' + encodeURIComponent(prefer));
             const data = await resp.json();
             if (!resp.ok) throw new Error(data.error || ('HTTP ' + resp.status));
             featuredWorks = (data.works || []).map(w => ({
@@ -573,15 +575,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 // 表示言語に合う作品を優先しておすすめ表示
                 let scored = featuredWorks.map(w => ({ ...w, score: (w.language === lang) ? 2 : 0 }));
                 scored.sort((a, b) => b.score - a.score);
-                works = scored.slice(0, 4);
+                works = scored.slice(0, FEATURED_COUNT);
                 titleEl.textContent = gl(t.recommended);
             } else {
-                works = [...featuredWorks].sort(() => Math.random() - 0.5).slice(0, 4);
+                works = [...featuredWorks].sort(() => Math.random() - 0.5).slice(0, FEATURED_COUNT);
                 titleEl.textContent = gl(t.publisherPicks);
             }
             btnText.textContent = gl(t.showFeatured);
         } else {
-            works = featuredWorks.slice(0, 4);
+            works = featuredWorks.slice(0, FEATURED_COUNT);
             titleEl.textContent = gl(t.featured);
             btnText.textContent = gl(t.showRecommended);
         }
